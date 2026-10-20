@@ -1,0 +1,25 @@
+{
+  "count": 133,
+  "worst": [
+    1.005289249297834e-13,
+    "(2, 2, 0, -1e-08)"
+  ],
+  "failures": [
+    [
+      2,
+      2,
+      -2,
+      -1e-08,
+      "old",
+      "angular spectral truncation exceeded degree 512"
+    ],
+    [
+      2,
+      2,
+      2,
+      1e-08,
+      "old",
+      "angular spectral truncation exceeded degree 512"
+    ]
+  ]
+}

@@ -5,7 +5,7 @@ JH_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$JH_ROOT"
 JH_PYTHON_BIN=${JH_PYTHON_BIN:-python3}
 JH_JULIA_BIN=${JH_JULIA_BIN:-julia}
-JH_SAMPLES=${JH_SAMPLES:-10}
+JH_SAMPLES=${JH_SAMPLES:-15}
 export JULIA_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1
@@ -20,3 +20,4 @@ native/build/jianghan-rust-benchmark native/testdata/modes.csv > output/comparis
 "$JH_PYTHON_BIN" native/benchmark_python.py "$JH_SAMPLES" > output/comparison_python.csv
 "$JH_JULIA_BIN" --project=. native/benchmark_julia.jl "$JH_SAMPLES" > output/comparison_julia.csv
 "$JH_PYTHON_BIN" native/summarize_comparison.py
+JH_JULIA_BIN="$JH_JULIA_BIN" "$JH_PYTHON_BIN" native/capture_environment.py --samples "$JH_SAMPLES"

@@ -63,9 +63,10 @@ That local toolchain is not part of the source distribution; install a Rust
 toolchain before building on a new machine.
 
 Set `JH_PYTHON_BIN` and `JH_JULIA_BIN` to select interpreters, and `JH_SAMPLES` to
-set the benchmark repeat count. The comparison script runs serially with Julia,
+set the benchmark repeat count (default 15; the separate direct Rust driver
+retains its fixed 10 repetitions). The comparison script runs serially with Julia,
 OpenBLAS and Accelerate configured for one thread, retaining separate native,
-Python and Julia timing files.
+Python and Julia timing files and a machine/source-hash manifest.
 
 ## Python
 
@@ -174,3 +175,6 @@ Use high-precision calculations to resolve very small reflected coefficients.
 
 See the [cross-language performance report](cross_language_performance.md) for
 accuracy and timing results.
+
+For source navigation, debug builds, breakpoint suggestions and diagnosis of
+failed checks, see the [developer guide](development.md).

@@ -8,40 +8,52 @@ The solver uses $`G=c=M=1`$ and covers the Kerr exterior $`r>r_+`$.
 
 ## Measured performance
 
-**Julia, C++ and Rust all evaluate 1000 radial points in under 1 ms across the
-20 measured real-frequency cases.** Each point includes both physical solutions
-and their first and second radial derivatives: six complex outputs, all consumed.
+**All three implementations evaluate 1000 points in under 1 ms across the
+20 measured real-frequency cases using their batch APIs.** Each point includes
+both solutions and their first and second radial derivatives: six complex
+outputs, all consumed. The third optimization round reduces repeated WKB work,
+phase costs and angular eigensolver work while retaining mandatory independent
+Cauchy–Riemann checks and the original accuracy thresholds.
 
 Measured on **Apple M4 Pro, macOS arm64, 2026-10-20**, with one thread, Float64,
-mandatory Cauchy–Riemann checks, warmup followed by the median of 10 runs, and no
-fast-math. The sweep fixes $`s=-2,\ell=m=2`$ and uses four spins and five frequencies.
+warmup followed by the median of 15 runs, and no fast-math. The sweep fixes
+$`s=-2,\ell=m=2`$ and uses four spins and five real frequencies. Complex
+frequencies have supplemental timing checks; negative frequencies are
+covered separately by numerical tests.
 
-![Julia, C++ and Rust initialization, evaluation and interface benchmarks](docs/assets/language_comparison.png)
+![Initialization, evaluation and calling-interface comparison](docs/assets/language_comparison.png)
 
-The first two timing columns below fix $`a=0.7,\omega M=1`$; all times are in **ms**.
-Radial initialization starts with a precomputed angular separation constant.
-The plot above reports full initialization, including the angular solve.
+The first two timing columns below fix $`a=0.7,\omega M=1`$; all times are in
+**ms**. Radial initialization receives a precomputed angular separation
+constant. The upper-left plot includes the angular solve.
 
-| Implementation | Radial initialization | Query at 1000 points | Query range across 20 modes |
+| Implementation | Radial initialization | Batch query at 1000 points | Query range across 20 modes |
 |---|---:|---:|---:|
-| Julia | 0.158 | 0.239 | 0.236–0.736 |
-| C++ | 0.103 | 0.210 | 0.178–0.989 |
-| Rust | 0.113 | 0.210 | 0.210–0.632 |
+| Julia | 0.1551 | 0.1700 | 0.128–0.673 |
+| C++ | 0.0939 | 0.1804 | 0.174–0.652 |
+| Rust | 0.0777 | 0.1780 | 0.175–0.530 |
 
-Julia uses direct scalar evaluation; C++ and Rust use batch C ABI calls through
-the same native driver. The lower plot compares scalar and batch calls through
-Python and Julia. Python batching substantially reduces per-call overhead;
-Python and Julia wrappers return bitwise-identical results from the same native
-library for the tested inputs.
+Julia uses its preallocated `radial!` API; C++ and Rust use batch C ABI calls
+through the same native driver. Scalar APIs remain available and measured.
+At $`a=0.7,\omega M=100`$, full initialization changes from **5.482 to 3.934 ms
+in Julia, 9.484 to 3.155 ms in C++, and 2.962 to 2.009 ms in Rust**. Individual
+cases vary; observed min–max bars and all before/after rows are retained.
 
-Paper timings in gray were measured on a different processor and are reference
-values. These results do not establish a language speedup over the paper;
-initialization remains above its reported tens-of-microseconds timings.
+Python scalar calls still pay interpreter and ctypes costs. At
+$`a=0.7,\omega M=1`$, batching reduces 1000-point Python time from about
+**1.18–1.20 ms to 0.177–0.182 ms**. Python and Julia wrappers return
+bitwise-identical arrays from the same native library for all tested inputs.
 
-[Full comparison and validation](docs/cross_language_performance.md) ·
-[Raw data and environment](docs/benchmarks/2026-10-20/README.md) ·
+Paper timings in gray use different hardware and are reference values.
+Initialization still does not consistently reach the paper's reported tens
+of microseconds. Complex-ray cache misses can require fresh validated
+continuation and are substantially slower than the real-frequency plot.
+
+[Full comparison, speedup figure and validation](docs/cross_language_performance.md) ·
+[Raw data, frozen baseline and environment](docs/benchmarks/2026-10-20-round3/README.md) ·
 [Vector figure](docs/assets/language_comparison.svg) ·
-[Native build and API guide](docs/native_interfaces.md)
+[Native build and API guide](docs/native_interfaces.md) ·
+[Reading and debugging the code](docs/development.md)
 
 ## Quick start
 
@@ -63,6 +75,11 @@ amp = amplitudes(sol; normalization=:unit)
 derivs = radial_derivatives(sol, :in, 10., 8)
 cr = analyticity_report(sol)
 
+# Reuse storage when both solutions are needed at many radii.
+radii = collect(range(3., 30.; length=1000))
+states = Matrix{ComplexF64}(undef, 6, length(radii))
+radial!(states, sol, radii; normalization=:unit)
+
 angular = angular_mode(-2, 2, 2, 0.7*0.5) # The final argument is c=a*omega
 S = angular(0.3)                         # The argument is x=cos(theta)
 Sd = angular_derivatives(angular, 0.3, 4) # Derivatives with respect to x, not theta
@@ -75,6 +92,13 @@ derivatives use a seven-term recurrence derived from the polynomial form of the
 equation. With `normalization=:paper` (the default), the leading coefficient of
 the local $`P`$ series is 1. With `:unit`, `Rin` has `Btrans=1` and `Rup` has
 `Ctrans=1`. All six amplitudes are available through `amplitudes`.
+
+`radial!` fills rows `(Rin, Rin′, Rin″, Rup, Rup′, Rup″)` in a preallocated
+`6 × length(radii)` matrix and returns that matrix. Radii can be unsorted.
+Allocate the matrix independently of the radii and the solution's internal
+coefficient arrays; an evaluation error can leave earlier columns written.
+Both scalar and batch paths retain independent second
+derivatives and the original continuation acceptance checks.
 
 ## Coverage of the paper
 
@@ -199,8 +223,10 @@ julia --project=validation validation/compare_gsn.jl
 Results are written to `output/`. The parameter sweep covers 4 black-hole spins,
 7 real/complex frequencies and 40 radial points. Timings distinguish
 initialization from evaluation of both solutions and their first and second
-derivatives at 1000 points. All six outputs are consumed, JIT compilation is
-excluded, the median of 10 runs is reported, and memory allocations are recorded.
+derivatives at 1000 points. The separate `examples/benchmark.jl` script consumes
+all six outputs, excludes JIT compilation, reports the median of 10 runs, and
+records memory allocations. The current cross-language driver uses 15 runs
+and writes `output/language_comparison.csv`.
 The implementation includes mandatory CR checks, additional stability caches
 and an optional high-precision special-function initializer. The paper's Rust
 performance figures therefore do not directly describe this package; measured
@@ -208,7 +234,7 @@ results are recorded in `output/benchmark.csv`.
 
 See [numerical conventions](docs/numerical_conventions.md) for conventions,
 derivations and formula corrections, [validation](docs/validation.md) for the
-recorded results, and [performance](docs/performance.md) for timings before and
+recorded results, and [performance](docs/cross_language_performance.md) for timings before and
 after optimization and the remaining gap relative to the paper.
 
 ## C++, Rust and Python/Julia interfaces
@@ -231,3 +257,11 @@ See [native API and examples](docs/native_interfaces.md) and the
 The comparison separates radial initialization, full initialization including
 angular work, scalar calls, and batch calls. Python and Julia calls to the same
 native binary are additionally checked for bitwise output equality.
+
+## Development and debugging
+
+The [developer guide](docs/development.md) maps the source modules to numerical
+stages, explains state/coordinate conventions, and lists debugging entry points
+and validation commands. Start with `julia --project=. examples/debug_mode.jl`
+to inspect one mode before running a sweep. Formatting setup and repeatable
+checks are documented in [dev/README.md](dev/README.md).

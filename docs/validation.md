@@ -7,7 +7,7 @@ measure different properties.
 
 ## Automated tests
 
-`julia --project=. -e 'using Pkg; Pkg.test()'`: **615 passed**, including
+`julia --project=. test/runtests.jl`: **661 passed**, including
 regressions for the performance optimizations.
 
 | Test group | Passed |
@@ -21,8 +21,9 @@ regressions for the performance optimizations.
 | Regression against published GSN values | 4 |
 | Global solutions, matching-point variation and higher derivatives | 159 |
 | Low-frequency hypergeometric branch and high-precision comparisons | 136 |
-| High-frequency WKB, Taylor comparisons and turning points | 23 |
-| BigFloat and boundary-amplitude normalization | 4 |
+| High-frequency WKB, scalar probe equivalence, Taylor comparisons and turning points | 33 |
+| Preallocated paired queries, scalar identity, shape/aliasing and invalid inputs | 35 |
+| BigFloat and boundary-amplitude normalization | 5 |
 | Green-function derivative jump and QNM root finding | 2 |
 
 CR counterexamples include `conj(z)`, `abs2(z)` and incorrect analytic
@@ -179,9 +180,9 @@ should be checked with increased precision, different matching points and
 independent algorithms. Passing local CR checks does not prove global
 single-valuedness or correct boundary conditions.
 
-The second optimization round and native implementations supersede the timing
+The third optimization round and native implementations supersede the timing
 table above; see [cross-language performance](cross_language_performance.md).
-Numerical validation was rerun: 615 Julia tests, the 1120-point sweep, and all
+Numerical validation was rerun: 661 Julia tests, the 1120-point sweep, and all
 27 high-precision comparisons pass. Native integration adds 920 Julia-interface
 checks, 42 negative/complex-low-frequency checks and 58 cross-interface identity
 checks, plus Python validation of
@@ -189,6 +190,17 @@ checks, plus Python validation of
 Green jump, QNM and error paths. Python and Julia callers return bitwise-identical
 arrays from each native binary for identical inputs. Ill-conditioned reflected
 amplitudes are reported separately; reliable relative precision is not claimed.
+
+The third round additionally compared frozen and optimized native kernels at
+27,000 points per backend with bitwise-identical six-component states. Julia
+matches its frozen source at 27 modes ×5 radii, including patch and CR counts.
+The selected banded angular solves agree with the previous dense algorithms
+to normalized differences of 1.64e-13 (C++) and 1.01e-13 (Rust) in the stress
+cases. Native failures fall back to the original dense solve. C++ guarded
+phases also pass independent 384-bit checks; complete-phase relative error is
+at most 3.52e-15 in those cases. The new batch, index and phase tests retain
+independent derivative and CR checks. See the
+[retained round-three data](benchmarks/2026-10-20-round3/README.md).
 
 The root README lists all run commands. Every numerical validation script can
 be rerun independently.

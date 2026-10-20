@@ -1,0 +1,15 @@
+{
+  "count": 80,
+  "max_normalized_lambda_difference": 1.639641719362982e-13,
+  "worst_case": {
+    "s": 0,
+    "l": 2,
+    "m": 0,
+    "c": 244.9,
+    "baseline_lambda_re": 1464.384556897814,
+    "optimized_lambda_re": 1464.3845568980541
+  },
+  "provenance": "Aggregate copied from the completed C++ agent interactive comparison output. Per-case data and the temporary command were not retained.",
+  "per_case_records_retained": false,
+  "permanent_regressions": "native/cpp/test.cpp retains five targeted angular eigenvalue cases; these are not the complete 80-case interactive sweep."
+}

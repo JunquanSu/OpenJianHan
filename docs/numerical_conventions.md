@@ -235,9 +235,12 @@ $`X\to P\to R`$. Float64 real-axis segments also use an interval index,
 replacing linear scans with binary searches while preserving the original
 "first covering segment" selection rule. Index endpoints are expanded by one
 floating-point spacing, and the actual disk is still checked after lookup.
-Complex paths retain the original disk search.
+Julia complex paths retain the original disk search. The native implementations
+also index conservative real-axis intersections of complex disks, with outward
+rounding and exact membership checks; a false hit falls back to the original
+first-covering-disk search.
 
-The second optimization round retains these conventions. Real Float64
+Subsequent optimization rounds retain these conventions. Real Float64
 low-frequency modes now initialize at the asymptotic far boundary and continue
 inward; explicit hypergeometric initialization remains available, and is still
 the default for low-frequency complex or BigFloat modes. Query-only inverse-power

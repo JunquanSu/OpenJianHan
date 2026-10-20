@@ -1,0 +1,247 @@
+Precompiling CairoMakie...
+    434.1 ms  ✓ IntegerMathUtils
+    355.4 ms  ✓ Adapt
+    399.9 ms  ✓ IntervalSets
+    421.1 ms  ✓ OrderedCollections
+    347.8 ms  ✓ FillArrays → FillArraysStatisticsExt
+    302.5 ms  ✓ LogExpFunctions → LogExpFunctionsInverseFunctionsExt
+    489.1 ms  ✓ StructUtils
+    549.2 ms  ✓ Gamma
+    558.3 ms  ✓ FillArrays → FillArraysSparseArraysExt
+    320.2 ms  ✓ Rmath_jll
+    330.7 ms  ✓ LLVMOpenMP_jll
+    302.4 ms  ✓ libdrm_jll
+    342.3 ms  ✓ OpenSSL_jll
+    712.9 ms  ✓ PDMats
+    787.3 ms  ✓ ColorTypes
+    297.1 ms  ✓ Giflib_jll
+    306.1 ms  ✓ LERC_jll
+    303.3 ms  ✓ libdeflate_jll
+    308.1 ms  ✓ libaom_jll
+    305.9 ms  ✓ Expat_jll
+    322.1 ms  ✓ XZ_jll
+    329.3 ms  ✓ JpegTurbo_jll
+    313.7 ms  ✓ OpenBLASConsistentFPCSR_jll
+    391.2 ms  ✓ MuladdMacro
+    377.6 ms  ✓ StaticArrays → StaticArraysChainRulesCoreExt
+    378.3 ms  ✓ StaticArrays → StaticArraysStatisticsExt
+    395.0 ms  ✓ ConstructionBase → ConstructionBaseStaticArraysExt
+    586.2 ms  ✓ LogExpFunctions → LogExpFunctionsChainRulesCoreExt
+    447.2 ms  ✓ Accessors → StaticArraysExt
+    435.5 ms  ✓ Glib_jll
+    564.1 ms  ✓ Primes
+   1828.3 ms  ✓ DataStructures
+    830.6 ms  ✓ SpecialFunctions → SpecialFunctionsChainRulesCoreExt
+    401.6 ms  ✓ OffsetArrays → OffsetArraysAdaptExt
+   1397.0 ms  ✓ QOI
+    609.4 ms  ✓ Adapt → AdaptSparseArraysExt
+    812.5 ms  ✓ Adapt → AdaptStaticArraysExt
+    496.7 ms  ✓ IntervalSets → IntervalSetsRandomExt
+    349.7 ms  ✓ ConstructionBase → ConstructionBaseIntervalSetsExt
+    372.8 ms  ✓ IntervalSets → IntervalSetsStatisticsExt
+    367.0 ms  ✓ Accessors → IntervalSetsExt
+    325.1 ms  ✓ libpng_jll
+    542.3 ms  ✓ StructUtils → StructUtilsStaticArraysCoreExt
+    713.8 ms  ✓ Tables
+    297.7 ms  ✓ ColorTypes → StyledStringsExt
+    961.5 ms  ✓ Rmath
+    968.0 ms  ✓ HypergeometricFunctions
+    329.0 ms  ✓ CommonSolve
+   1065.7 ms  ✓ ColorVectorSpace
+   1154.8 ms  ✓ Pixman_jll
+   1334.8 ms  ✓ FillArrays → FillArraysPDMatsExt
+   3218.7 ms  ✓ SIMD
+   1165.3 ms  ✓ Fontconfig_jll
+   1962.7 ms  ✓ Colors
+   1447.5 ms  ✓ SortingAlgorithms
+   1681.9 ms  ✓ IntervalArithmetic
+   1483.9 ms  ✓ QuadGK
+   4675.4 ms  ✓ GeometryBasics
+   1527.8 ms  ✓ AxisArrays
+   1351.0 ms  ✓ libsixel_jll
+   3097.5 ms  ✓ FFTA
+   1568.2 ms  ✓ StructUtils → StructUtilsTablesExt
+   1665.7 ms  ✓ StructArrays
+   3611.0 ms  ✓ Libtiff_jll
+   1961.8 ms  ✓ ColorVectorSpace → SpecialFunctionsExt
+   7886.1 ms  ✓ Unitful
+   3021.8 ms  ✓ Roots
+   2119.1 ms  ✓ Graphics
+   2115.7 ms  ✓ Animations
+   4013.1 ms  ✓ StatsFuns
+   8885.7 ms  ✓ Parsers
+   1286.1 ms  ✓ IntervalArithmetic → IntervalArithmeticIntervalSetsExt
+   1272.3 ms  ✓ IntervalArithmetic → IntervalArithmeticIrrationalConstantsExt
+    863.1 ms  ✓ IntervalArithmetic → IntervalArithmeticLinearAlgebraExt
+   1604.6 ms  ✓ IntervalArithmetic → IntervalArithmeticSparseArraysExt
+   6677.3 ms  ✓ Interpolations
+   2632.2 ms  ✓ StatsBase
+   2708.5 ms  ✓ ColorSchemes
+   4241.9 ms  ✓ Cairo_jll
+   1205.0 ms  ✓ GeometryBasics → IntervalSetsExt
+   1246.3 ms  ✓ Packing
+    640.0 ms  ✓ StructArrays → StructArraysAdaptExt
+    434.0 ms  ✓ StructArrays → StructArraysLinearAlgebraExt
+    721.5 ms  ✓ StructArrays → StructArraysSparseArraysExt
+    765.2 ms  ✓ StructArrays → StructArraysStaticArraysExt
+    295.0 ms  ✓ Accessors → StructArraysExt
+   1654.7 ms  ✓ ShaderAbstractions
+    605.1 ms  ✓ Unitful → ConstructionBaseUnitfulExt
+    441.1 ms  ✓ Unitful → InverseFunctionsUnitfulExt
+    521.9 ms  ✓ Unitful → NaNMathExt
+    401.9 ms  ✓ Unitful → PrintfExt
+   1876.6 ms  ✓ FreeTypeAbstraction
+    373.5 ms  ✓ Accessors → UnitfulExt
+   1042.4 ms  ✓ OpenJPH_jll
+   1135.9 ms  ✓ libwebp_jll
+    751.0 ms  ✓ Roots → RootsChainRulesCoreExt
+    756.3 ms  ✓ Roots → RootsUnitfulExt
+    954.7 ms  ✓ StatsFuns → StatsFunsInverseFunctionsExt
+   3506.1 ms  ✓ GridLayoutBase
+   1262.6 ms  ✓ StatsFuns → StatsFunsChainRulesCoreExt
+   1087.2 ms  ✓ PDMats → StatsBaseExt
+   1756.2 ms  ✓ Interpolations → InterpolationsUnitfulExt
+   1707.7 ms  ✓ HarfBuzz_jll
+   2373.1 ms  ✓ ExactPredicates
+   2281.6 ms  ✓ OpenEXR_jll
+   1161.5 ms  ✓ libass_jll
+   1173.4 ms  ✓ Pango_jll
+   8716.5 ms  ✓ ImageCore
+   2229.6 ms  ✓ OpenEXR
+   5875.9 ms  ✓ JSON
+   2221.8 ms  ✓ ImageBase
+   2628.7 ms  ✓ Cairo
+   3803.7 ms  ✓ DelaunayTriangulation
+   5777.6 ms  ✓ PlotUtils
+   3469.1 ms  ✓ FFMPEG_jll
+   3395.6 ms  ✓ PNGFiles
+   6397.2 ms  ✓ MathTeXEngine
+   1943.5 ms  ✓ JpegTurbo
+  13535.5 ms  ✓ TiffImages
+   1763.4 ms  ✓ ColorBrewer
+   2329.1 ms  ✓ Sixel
+   2401.1 ms  ✓ WebP
+   2832.0 ms  ✓ ImageAxes
+    834.9 ms  ✓ ImageMetadata
+   9109.0 ms  ✓ Distributions
+   1101.1 ms  ✓ Netpbm
+    866.0 ms  ✓ Distributions → DistributionsChainRulesCoreExt
+    567.6 ms  ✓ ImageIO
+   3388.1 ms  ✓ KernelDensity
+  83919.8 ms  ✓ Makie
+   5719.5 ms  ✓ IntervalArithmetic → IntervalArithmeticMakieExt
+   5854.8 ms  ✓ IntervalSets → IntervalSetsMakieExt
+  21371.1 ms  ✓ CairoMakie
+  133 dependencies successfully precompiled in 139 seconds. 158 already precompiled.
+  1 dependency had output during precompilation:
+┌ Makie
+│  ┌ Warning: downloading texture atlas failed, need to re-create from scratch.
+│  │   exception =
+│  │    RequestError: Could not resolve host: github.com while requesting https://github.com/MakieOrg/Makie.jl/releases/download/v0.21.0/v7_texture_atlas_2048_64.bin
+│  │    Stacktrace:
+│  │      [1] (::Downloads.var"#9#19"{IOStream, Base.DevNull, Nothing, Vector{Pair{String, String}}, Float64, Nothing, Bool, Nothing, Bool, Nothing, String, Bool, Bool})(easy::Downloads.Curl.Easy)
+│  │        @ Downloads ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:452
+│  │      [2] with_handle(f::Downloads.var"#9#19"{IOStream, Base.DevNull, Nothing, Vector{Pair{String, String}}, Float64, Nothing, Bool, Nothing, Bool, Nothing, String, Bool, Bool}, handle::Downloads.Curl.Easy)
+│  │        @ Downloads.Curl ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Curl/Curl.jl:105
+│  │      [3] #8
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:363 [inlined]
+│  │      [4] arg_write(f::Downloads.var"#8#18"{Base.DevNull, Nothing, Vector{Pair{String, String}}, Float64, Nothing, Bool, Nothing, Bool, Nothing, String, Bool, Bool}, arg::IOStream)
+│  │        @ ArgTools ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/ArgTools/src/ArgTools.jl:134
+│  │      [5] #7
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:362 [inlined]
+│  │      [6] arg_read
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/ArgTools/src/ArgTools.jl:76 [inlined]
+│  │      [7] request(url::String; input::Nothing, output::IOStream, method::Nothing, headers::Vector{Pair{String, String}}, timeout::Float64, progress::Nothing, verbose::Bool, debug::Nothing, throw::Bool, downloader::Nothing, interrupt::Nothing)
+│  │        @ Downloads ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:361
+│  │      [8] request
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:328 [inlined]
+│  │      [9] #3
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:259 [inlined]
+│  │     [10] open(f::Downloads.var"#3#4"{Nothing, Vector{Pair{String, String}}, Float64, Nothing, Bool, Nothing, Nothing, String}, args::String; kwargs::@Kwargs{write::Bool, lock::Bool})
+│  │        @ Base ./io.jl:410
+│  │     [11] open_nolock
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/ArgTools/src/ArgTools.jl:35 [inlined]
+│  │     [12] arg_write(f::Function, arg::String)
+│  │        @ ArgTools ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/ArgTools/src/ArgTools.jl:103
+│  │     [13] #download#2
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:258 [inlined]
+│  │     [14] download
+│  │        @ ~/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/share/julia/stdlib/v1.11/Downloads/src/Downloads.jl:247 [inlined]
+│  │     [15] cached_load(resolution::Int64, pix_per_glyph::Int64)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/utilities/texture_atlas.jl:152
+│  │     [16] #172
+│  │        @ ~/.julia/packages/Makie/frKXt/src/utilities/texture_atlas.jl:141 [inlined]
+│  │     [17] get!(default::Makie.var"#172#173"{Int64, Int64}, h::Dict{Tuple{Int64, Int64}, Makie.TextureAtlas}, key::Tuple{Int64, Int64})
+│  │        @ Base ./dict.jl:458
+│  │     [18] get_texture_atlas (repeats 2 times)
+│  │        @ ~/.julia/packages/Makie/frKXt/src/utilities/texture_atlas.jl:140 [inlined]
+│  │     [19] register_text_computations!(attr::ComputePipeline.ComputeGraph)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/basic_recipes/text.jl:373
+│  │     [20] calculated_attributes!
+│  │        @ ~/.julia/packages/Makie/frKXt/src/basic_recipes/text.jl:441 [inlined]
+│  │     [21] connect_plot!(parent::Makie.Scene, plot::Makie.Text{Tuple{Vector{GeometryBasics.Point{2, Float32}}}})
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/compute-plots.jl:875
+│  │     [22] plot!(scene::Makie.Scene, plot::Makie.Text{Tuple{Vector{GeometryBasics.Point{2, Float32}}}})
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/interfaces.jl:211
+│  │     [23] _create_plot!(F::Function, attributes::Dict{Symbol, Any}, scene::Makie.Scene, args::Observables.Observable{GeometryBasics.Point{2, Float32}})
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/figureplotting.jl:556
+│  │     [24] text!(::Makie.Scene, ::Vararg{Any}; kw::@Kwargs{text::Observables.Observable{Any}, fontsize::Observables.Observable{Any}, color::Observables.Observable{Any}, visible::Observables.Observable{Any}, align::Observables.Observable{Tuple{Symbol, Symbol}}, rotation::Observables.Observable{Float32}, font::Observables.Observable{Any}, markerspace::Symbol, inspectable::Bool})
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/recipes.jl:550
+│  │     [25] Makie.LineAxis(parent::Makie.Scene, attrs::Makie.Attributes)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/lineaxis.jl:410
+│  │     [26] #LineAxis#2227
+│  │        @ ~/.julia/packages/Makie/frKXt/src/makielayout/lineaxis.jl:3 [inlined]
+│  │     [27] LineAxis
+│  │        @ ~/.julia/packages/Makie/frKXt/src/makielayout/lineaxis.jl:1 [inlined]
+│  │     [28] initialize_block!(ax::Makie.Axis; palette::Nothing)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/blocks/axis.jl:346
+│  │     [29] initialize_block!(ax::Makie.Axis)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/blocks/axis.jl:154
+│  │     [30] _block(T::Type{Makie.Axis}, fig_or_scene::Makie.Figure, args::Vector{Any}, kwdict::Dict{Symbol, Any}, bbox::Nothing; kwdict_complete::Bool)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:405
+│  │     [31] _block
+│  │        @ ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:321 [inlined]
+│  │     [32] _block(::Type{Makie.Axis}, ::Makie.Figure; bbox::Nothing, kwargs::@Kwargs{})
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:266
+│  │     [33] _block(::Type{Makie.Axis}, ::Makie.Figure)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:265
+│  │     [34] _block(::Type{Makie.Axis}, ::GridLayoutBase.GridPosition; kwargs::@Kwargs{})
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:260
+│  │     [35] _block
+│  │        @ ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:251 [inlined]
+│  │     [36] #_#2064
+│  │        @ ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:242 [inlined]
+│  │     [37] Block
+│  │        @ ~/.julia/packages/Makie/frKXt/src/makielayout/blocks.jl:241 [inlined]
+│  │     [38] macro expansion
+│  │        @ ~/.julia/packages/Makie/frKXt/src/precompiles.jl:27 [inlined]
+│  │     [39] macro expansion
+│  │        @ ~/.julia/packages/PrecompileTools/L8A3n/src/workloads.jl:78 [inlined]
+│  │     [40] top-level scope
+│  │        @ ~/.julia/packages/Makie/frKXt/src/precompiles.jl:23
+│  │     [41] include(mod::Module, _path::String)
+│  │        @ Base ./Base.jl:562
+│  │     [42] include(x::String)
+│  │        @ Makie ~/.julia/packages/Makie/frKXt/src/Makie.jl:1
+│  │     [43] top-level scope
+│  │        @ ~/.julia/packages/Makie/frKXt/src/Makie.jl:456
+│  │     [44] include
+│  │        @ ./Base.jl:562 [inlined]
+│  │     [45] include_package_for_output(pkg::Base.PkgId, input::String, depot_path::Vector{String}, dl_load_path::Vector{String}, load_path::Vector{String}, concrete_deps::Vector{Pair{Base.PkgId, UInt128}}, source::Nothing)
+│  │        @ Base ./loading.jl:2924
+│  │     [46] top-level scope
+│  │        @ stdin:6
+│  │     [47] eval
+│  │        @ ./boot.jl:430 [inlined]
+│  │     [48] include_string(mapexpr::typeof(identity), mod::Module, code::String, filename::String)
+│  │        @ Base ./loading.jl:2777
+│  │     [49] include_string
+│  │        @ ./loading.jl:2787 [inlined]
+│  │     [50] exec_options(opts::Base.JLOptions)
+│  │        @ Base ./client.jl:314
+│  └ @ Makie ~/.julia/packages/Makie/frKXt/src/utilities/texture_atlas.jl:154
+│  ┌ Warning: Makie is caching fonts, this may take a while. This should usually not happen, unless you're getting your own texture atlas or are without internet!
+│  └ @ Makie ~/.julia/packages/Makie/frKXt/src/utilities/texture_atlas.jl:166
+└  
+Saved language_comparison.png and .svg
+Saved optimization_speedups.png and .svg

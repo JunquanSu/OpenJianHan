@@ -1,0 +1,6 @@
+# Development formatting only; the Python interface requires NumPy at runtime.
+[tool.black]
+line-length = 92
+target-version = ["py310"]
+include = '(^|/)(bindings/python|native)/.*\.py$'
+extend-exclude = '(^|/)(tmp|output|target|build)/'

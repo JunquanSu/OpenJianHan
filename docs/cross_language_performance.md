@@ -1,133 +1,192 @@
-# Second optimization round: C++, Rust and calling-interface comparison
+# Third optimization round: numerical kernels and calling interfaces
 
-Recorded on 2026-10-20 on an Apple M4 Pro running macOS arm64. **Complete
-1000-point evaluations reach the timing range reported in the paper's Figure 4;
-initialization has not consistently reached the tens of microseconds in Table I.**
-All Cauchy–Riemann checks and the original acceptance thresholds remain enabled.
-The native versions are independent Float64 numerical kernels. Both Python and
-Julia interfaces have been compiled, executed and validated.
+Recorded on **2026-10-20, Apple M4 Pro, macOS arm64**. With all independent
+Cauchy–Riemann (CR) checks enabled, the three batch APIs now evaluate the 20
+real-frequency workloads in **0.128–0.673 ms for Julia, 0.174–0.652 ms for C++,
+and 0.175–0.530 ms for Rust**, each returning and consuming six complex outputs
+at 1000 radii. Initialization remains the larger gap to the paper's timing
+scale. This report distinguishes measured gains, timing variability and
+numerical accuracy rather than treating one language as universally fastest.
 
-## Results and measurement protocol
+## Workload and comparison method
 
-The common parameters are $`s=-2,l=m=2`$,
+The common sweep is $`s=-2,l=m=2`$,
 $`a\in\{0,0.7,0.99,0.9999\}`$ and
 $`\omega\in\{10^{-4},0.01,1,10,100\}`$.
-Each solution is evaluated at 1000 equally spaced radii in $`[2r_+,20r_+]`$,
-returning
+Each solve is evaluated at 1000 equally spaced radii in $`[2r_+,20r_+]`$.
+The six outputs are $`(R^{in},R^{in}_r,R^{in}_{rr},R^{up},R^{up}_r,R^{up}_{rr})`$;
+the second derivatives are independently differentiated local expansions.
+The requested tolerance remains `1e-13` and the Taylor order is 40.
+Continuation uses `max(tol/100, 10eps)`, about `2.22e-15` for these Float64 runs.
 
-```math
-(R^{in},\partial_rR^{in},\partial_r^2R^{in},
-  R^{up},\partial_rR^{up},\partial_r^2R^{up}).
-```
+Every initialization constructs a new solution. Native handle destruction
+occurs outside the timed interval; Julia allocation and any triggered garbage
+collection remain part of its timing. `init` uses the same frozen separation
+constant in every language; `init_full` also computes the angular eigenvalue. Query benchmarks
+reuse an already constructed solution and consume every output. Batch timings
+include output writes and checksums in preallocated storage. They exclude JIT,
+process startup and library loading. There is no global mode-result cache.
 
-All six complex outputs are consumed. Second derivatives are computed
-independently rather than reconstructed from the ODE. After warmup, each case
-is measured serially 10 times; the median, minimum and maximum are retained.
-Every initialization constructs a fresh solution. Previously constructed modes
-are not counted as new initializations, and CR checks stay enabled.
+The common driver runs serially, with one Julia/BLAS/Accelerate thread, warmup
+and **15 repetitions** per row. Medians, minima and maxima are retained. There
+are **600 rows** covering native C ABI, Python ctypes, Julia ccall and direct
+Julia. The separate Rust public-API executable retains its historical fixed
+10-repetition protocol and is not mixed into the common dataset.
 
-Radial initialization receives the same precomputed $`\lambda`$ and includes
-four local bases, continuation, matching, caches and CR checks. Full
-initialization also solves the angular eigenvalue problem. This separates
-angular-algorithm workload from the radial implementation comparison.
-The following results use $`a=0.7`$; all times are in **ms**.
+Before editing, all kernels and the Python wrapper were frozen and the original
+580-row workload was rerun with 15 repetitions. The new Julia batch API adds
+20 rows; its baseline uses the frozen scalar implementation to fill the same
+`6×1000` buffer and consume the same values. Those added baseline rows were
+measured separately immediately before the initial common run. The complete
+extra Julia driver run is retained, but its other 60 rows do not replace the
+original baseline. The previous round's published results are separately
+preserved in [the historical snapshot](benchmarks/2026-10-20/README.md).
 
-| $`\omega`$ | Julia radial init | C++ radial init | Rust radial init | Julia 1000 points | C++ batch 1000 points | Rust batch 1000 points |
-|---:|---:|---:|---:|---:|---:|---:|
-| $`10^{-4}`$ | 0.396 | 0.238 | 0.291 | 0.258 | 0.185 | 0.237 |
-| 0.01 | 0.266 | 0.164 | 0.196 | 0.256 | 0.182 | 0.242 |
-| 1 | 0.158 | 0.103 | 0.113 | 0.239 | 0.210 | 0.210 |
-| 10 | 1.386 | 1.119 | 0.701 | 0.606 | 0.618 | 0.471 |
-| 100 | 4.522 | 3.837 | 1.690 | 0.579 | 0.887 | 0.553 |
+## Timings and changes
+
+All following timing tables fix $`a=0.7`$ and use **ms**. Radial initialization:
+
+| Frequency | Julia | C++ | Rust |
+|---:|---:|---:|---:|
+| 0.0001 | 0.3691 | 0.2262 | 0.1978 |
+| 0.01 | 0.2591 | 0.1539 | 0.1457 |
+| 1 | 0.1551 | 0.0939 | 0.0777 |
+| 10 | 0.9308 | 0.8829 | 0.5905 |
+| 100 | 2.9611 | 2.6067 | 1.4742 |
 
 Full initialization, including the angular solve:
 
-| $`\omega`$ | Julia | C++ | Rust |
+| Frequency | Julia | C++ | Rust |
 |---:|---:|---:|---:|
-| $`10^{-4}`$ | 0.430 | 0.343 | 0.321 |
-| 0.01 | 0.288 | 0.184 | 0.207 |
-| 1 | 0.276 | 0.130 | 0.264 |
-| 10 | 1.446 | 1.206 | 0.789 |
-| 100 | 5.849 | 9.514 | 2.907 |
+| 0.0001 | 0.3821 | 0.2415 | 0.2347 |
+| 0.01 | 0.2729 | 0.1805 | 0.1467 |
+| 1 | 0.2500 | 0.1103 | 0.1097 |
+| 10 | 0.9732 | 0.9133 | 0.6284 |
+| 100 | 3.9344 | 3.1545 | 2.0088 |
 
-Angular work, error-driven step selection and system scheduling all affect
-these short measurements. Full-initialization timings for the same backend
-also vary between calling groups. Differences of a few percent do not establish
-a consistent language advantage. Across all 20 parameter combinations,
-1000-point evaluation ranges are **0.236–0.736 ms** for Julia,
-**0.178–0.989 ms** for C++ batch calls and **0.210–0.632 ms** for Rust batch calls.
-The native C++/Rust measurements use a common C++ driver calling each library's
-C ABI, including function calls, output writes and checksum costs. Each language
-also has its own standalone benchmark program.
+Complete batch evaluation at 1000 points:
 
-![Initialization, complete evaluation and interface overhead](assets/language_comparison.png)
+| Frequency | Julia | C++ | Rust |
+|---:|---:|---:|---:|
+| 0.0001 | 0.1398 | 0.1817 | 0.1998 |
+| 0.01 | 0.1277 | 0.1785 | 0.2123 |
+| 1 | 0.1700 | 0.1804 | 0.1780 |
+| 10 | 0.5567 | 0.3621 | 0.3288 |
+| 100 | 0.5365 | 0.5430 | 0.4413 |
+
+![Initialization, complete queries and interface overhead](assets/language_comparison.png)
 
 The upper panels fix $`a=0.7`$; the lower panel also fixes $`\omega=1`$.
-Gray lines show reference timings from the paper on different hardware.
-The left panel includes angular initialization; identical workload accounting
-in the authors' implementation has not been confirmed.
+Error bars show the observed minimum and maximum, not confidence intervals.
+Gray paper references use different hardware and potentially different work.
 
-## Julia improvements over the previous round
+For all 20 modes, the geometric means of before/after median ratios are:
 
-The same `examples/benchmark.jl` script was run on the same machine and
-parameters, reporting medians of 10 runs. Full initialization includes angular
-work. Historical results are retained in `output/benchmark.csv`; this round's
-results are in `output/benchmark_v2.csv`. Both are archived in the
-[benchmark snapshot](benchmarks/2026-10-20/README.md).
+| Backend | Radial initialization | Full initialization | Batch evaluation |
+|---|---:|---:|---:|
+| Julia | 1.21× | 1.21× | 1.46× |
+| C++ | 1.23× | 1.35× | 1.36× |
+| Rust | 1.30× | 1.39× | 1.26× |
 
-| $`\omega`$ | Full initialization: previous → current | 1000-point evaluation: previous → current | Evaluation speedup |
-|---:|---:|---:|---:|
-| $`10^{-4}`$ | 278.192 → 0.406 ms | 0.547 → 0.240 ms | 2.28× |
-| 0.01 | 1.033 → 0.278 ms | 0.477 → 0.250 ms | 1.91× |
-| 1 | 0.711 → 0.268 ms | 0.539 → 0.225 ms | 2.40× |
-| 10 | 1.700 → 1.503 ms | 1.811 → 0.561 ms | 3.23× |
-| 100 | 10.054 → 5.962 ms | 2.555 → 0.561 ms | 4.55× |
+These aggregate ratios do not mean that every case improves. The full curves
+below retain slowdowns and noisy points. In particular, the 3.68× Julia batch
+point at $`a=0,\omega=0.01`$ has an unusually broad baseline range
+(0.234–0.643 ms) and should not be treated as a reproducible gain of that size.
 
-Low-frequency full initialization improves by about **686×**, with allocations
-falling from about 156.3 MB to 306 KB. Queries still incur only the timing
-script's fixed 32 B return allocation. This table was measured separately from
-the common-driver comparison above, with a different checksum loop. Both sets
-of results are retained separately; the fastest columns from different runs
-are not combined into a single benchmark.
+![Before and after for every real-frequency mode](assets/optimization_speedups.png)
 
-## Effect of the calling interface
+A supplemental native experiment alternates old/new order for **25 paired
+samples**, using the same current Python wrapper and frozen native libraries.
+It covers all 27 fixture modes, including complex frequencies and several spin
+weights, and checks all 27,000 six-component states per backend for bitwise
+identity before timing.
+The median paired speedup ranges are **1.02–1.39× for C++ initialization**,
+**0.99–2.27× for C++ queries**, **1.06–1.45× for Rust initialization**, and
+**1.05–1.49× for Rust queries**. C++ low-frequency query mode 6 is effectively
+unchanged (0.998× paired), whereas the initial common run suggested a slowdown.
+Rust mode 15 initialization improves 1.07× paired, although the initial common
+run was unusually slow. All measurements remain in the archive.
 
-For the same native library, binary inputs and normalization, **Python and Julia
-return bitwise-identical arrays for all 135 tested points**. Scalar and batch
-results within each wrapper also match exactly. Independently implemented
-solvers use different complex arithmetic, guard-precision algorithms and
-compilers, so they are compared numerically rather than required to match bit
-for bit.
+The first Julia paired check exposed scalar-query overhead introduced when
+extracting a shared batch helper. Explicitly inlining that small transformation
+restored the original scalar hot-path instructions without changing arithmetic.
+The entire common sweep was then rerun; the earlier complete run is archived
+separately. The final 25-pair Julia check covers seven targeted modes: batch
+speedups are **1.02–2.07×**, high-frequency initialization improves
+**1.35–1.41×**, and scalar-query ratios range from **0.954 to 1.021×**.
+The latter includes small slowdowns, so unchanged scalar performance is not
+claimed for every case. Every old/new checksum agrees, and a separate
+27-mode numerical comparison is exactly unchanged.
 
-The following timings fix $`a=0.7,\omega=1`$, in ms per 1000 points:
+Complex-frequency mode 23 still takes about **9.32 ms (C++) and 8.48 ms (Rust)**
+per 1000 points in that supplemental run. Its complex-ray cache does not cover
+all real query radii, so queries can require temporary continuation with fresh
+CR checks. The sub-millisecond headline applies to the 20 real-frequency
+workloads, not to every supported complex mode.
 
-| Calling interface | C++ backend | Rust backend |
+## Calling-interface costs
+
+At $`a=0.7,\omega=1`$, times in ms per 1000 points are:
+
+| Calling path | C++ | Rust |
 |---|---:|---:|
-| Native process, scalar C ABI | 0.207 | 0.203 |
-| Rust direct public API, without C ABI | — | 0.203 |
-| Native process, batch C ABI | 0.210 | 0.210 |
-| Python, scalar public API | 1.781 | 1.610 |
-| Python, scalar ctypes with reused raw buffers | 0.971 | 0.968 |
-| Python, preallocated batch API | 0.269 | 0.210 |
-| Julia, scalar `ccall` | 0.211 | 0.260 |
-| Julia, preallocated batch `ccall` | 0.205 | 0.205 |
+| Native process, scalar C ABI | 0.1795 | 0.1688 |
+| Native process, batch C ABI | 0.1804 | 0.1780 |
+| Python scalar public API | 1.2022 | 1.1798 |
+| Python raw ctypes, reused buffers | 0.9243 | 0.8928 |
+| Python preallocated batch | 0.1818 | 0.1768 |
+| Julia scalar ccall | 0.1798 | 0.1713 |
+| Julia preallocated batch ccall | 0.1678 | 0.1671 |
 
-Python scalar calls include tuple construction, ctypes and interpreter-loop
-costs. A batch API replaces 1000 language-boundary crossings with one and
-substantially reduces that overhead. Julia scalar `ccall` already approaches
-native performance; its batch API primarily standardizes output storage.
-Calling-interface costs and compiled numerical-kernel costs are distinct.
+The scalar Python wrapper now unpacks its fixed six-value ABI explicitly,
+reuses the ctypes buffer type, and avoids conversion work for already aligned,
+contiguous Float64 vectors. Alignment, writable-output, alias, normalization
+and handle-lifetime checks remain. A wrapper-only comparison against the same
+frozen libraries found 540 six-component states bitwise unchanged across both
+normalizations. Batching remains the larger benefit: it replaces 1000 ctypes
+crossings and Python tuple constructions with one call.
 
-A separate Rust direct-API run measured 0.233, 0.221, 0.203, 0.470 and 0.558 ms
-at the five frequencies, close to the C ABI results. These measurements are
-retained in `output/comparison_rust_direct.csv` and the archived snapshot,
-separately from the main 580-row dataset.
+Pure Julia now has `radial!(out, solution, radii)`, with the same `6×N` memory
+layout as `JiangHanNative.evaluate!`. It shares the physical transformation
+between compatible cached branches and hoists common validation/normalization.
+Unsorted radii, views, empty batches and BigFloat are supported. At the tested
+real frequencies 1, 10 and 100, the warmed 1000-point call allocates zero bytes.
+Scalar evaluation remains available and measured; high-frequency cases do not
+always gain much from batching. Callers must allocate output independently of
+solution coefficient storage; that internal-storage aliasing is not checked.
 
-The results do not establish that Rust is always faster than Julia or C++.
-For example, Rust initialization is faster at high frequencies on this machine,
-while Julia queries at $`\omega=100`$ are faster than the current C++ queries.
-Work organization, guarded phase algorithms, angular linear algebra, compiler
-optimization and allocation patterns all contribute to the differences.
+## What changed in the numerical kernels
+
+| Area | Implementation | Reliability retained |
+|---|---|---|
+| WKB setup | Julia constructs invariant polynomial/turning-point data once per solve; C++ avoids duplicate lower-order sums/copies | Same recurrence order, turning-point guards, accepted steps and error tests |
+| CR probes | All three scalar WKB probe paths avoid computing unused derivatives | Every independent real/imaginary sample remains; analytic derivative comparison remains separate |
+| Taylor construction | Remove redundant bounds checks, fixed-degree generic loops and repeated powers; reuse boundary magnitude buffers | Written floating-point association and all truncation budgets retained |
+| Query indexing | Native complex discs get conservative real-axis intervals; C++ uses an O(N log N) heap sweep | Outward rounding, exact circle membership and original first-covering-disc fallback |
+| Real angular solve | Native DSBEVX operates on five diagonals and returns the selected eigenpair; Julia builds a real symmetric matrix directly and uses eigen! | Full eigenvector tail/convergence tests; native residual/finite checks and original dense fallback; complex eigenvector tracking unchanged |
+| Guarded phases | C++ fixed double-double reciprocals and 129 logarithm centers; Rust shares infinity logarithms and skips unused terms | Both high/low words retained; no fast-math or weaker precision threshold |
+
+For the C++ logarithm, the exact binary center $`c_k=1+k/128`$ gives
+$`t=(m-c_k)/(m+c_k)`$ with $`|t|<1/512`$. The seven-term odd series has
+remainder at most $`2|t|^{15}/(15(1-|t|^2))<4\times10^{-42}`$.
+The practical limit is double-double arithmetic, about 106 significant bits.
+The included 384-bit validation measures normalized logarithm error
+$`2.14\times10^{-32}`$, arctangent error $`3.11\times10^{-32}`$, and complete
+complex-phase relative error $`3.52\times10^{-15}`$.
+
+The source remains split into named numerical modules. C++ private headers
+retain a single numerical translation unit; Rust modules retain internal
+visibility; Julia public and native APIs remain separate. Build/debug examples,
+formatting configurations, formula comments and a
+[developer guide](development.md) explain ownership, coordinates and failure
+diagnosis. These structural changes are part of this delivery.
+
+A bounded smaller-step WKB retry was tested and removed: it reduced the number
+of patches but added enough acceptance work to make construction slower.
+Reassociation of sensitive recurrences, disabling CR checks, weaker accuracy
+thresholds and reuse of a previously solved mode as a purported initialization
+were not used. At near-extremal high frequency, WKB coefficient construction
+remains the major cost; the results do not claim a proven global speed optimum.
 
 ## Mathematical and algorithmic requirements
 
@@ -193,130 +252,97 @@ are quantized to coordinate spacings. Imaginary-direction sampling is never
 replaced by $`if'`$. CR is a necessary local numerical check, not a proof of
 global analyticity.
 
-The second-round speedups come from the following changes:
-
-1. Real Float64 low-frequency modes default to inverse-power seeds at the far
-   boundary followed by inward continuation, avoiding extensive Arb calls during
-   construction. Hypergeometric initialization remains explicitly selectable and
-   remains the default for complex low-frequency and BigFloat modes.
-2. Boxing is removed from CR step-size and Taylor-tail closures while preserving
-   arithmetic, samples and thresholds. Regression tests check CR inference and
-   allocations.
-3. Angular matrices are formed directly in pentadiagonal form, and ordinary-point
-   recurrences use specialized formulas.
-4. Infinity queries combine the $`P\to R`$ phases algebraically before evaluation,
-   avoiding two large-phase computations. Inverse-power polynomials are truncated
-   according to radius with tail bounds for the value and first two derivatives.
-   Boundary construction and CR checks retain the full series. Tail control is
-   not a global relative-error guarantee.
-5. Real-axis Horner evaluation, binary cache searches and shared WKB calculations
-   reduce query work. Native kernels evaluate 12 independent CR polynomial
-   samples together to enable vectorization. Large phases retain double-double
-   guard precision, and Rust logarithms also use table reduction.
-
-## Validation and limitations
+## Validation and remaining limits
 
 | Check | Result |
 |---|---|
-| Julia `Pkg.test()` | 615 passed |
-| Julia parameter sweep | 1120 points passed; maximum radial residual $`7.56\times10^{-10}`$ |
-| Julia vs. 192-bit reference | 27 points passed; maximum Rin difference $`1.25\times10^{-8}`$; Rup difference $`2.05\times10^{-9}`$ |
-| Native numerical comparison | 27 modes × 5 radii per backend; all states finite |
-| C++ vs. six frozen Julia outputs | Maximum relative difference $`2.78\times10^{-8}`$ |
-| Rust vs. six frozen Julia outputs | Maximum relative difference $`8.29\times10^{-9}`$ |
-| C++ / Rust maximum ODE residual | $`5.47\times10^{-10}`$ / $`3.33\times10^{-10}`$ |
-| C++ / Rust maximum resolved Wronskian deviation | $`1.01\times10^{-8}`$ / $`1.14\times10^{-8}`$ |
-| C++ / Rust maximum CR acceptance ratio | 0.793 / 0.756; both below 1 |
-| Julia wrapper / bitwise cross-interfaceCheck | 920 / 58 passed |
-| Native negative and complex low frequencies | 42 passed, including $`a=0.9999,\omega=0.002-0.001i`$ |
-| Python | Numerical, angular, Green jump, QNM, lifecycle, alignment and error tests passed |
-| Native unit tests | C++ CR counterexamples and GSN fixtures passed; 7 Rust tests passed, including high-precision phase references |
+| Julia numerical suite | 661 assertions passed, including new batch and scalar-WKB equivalence cases |
+| Julia old/new reference | 27 modes, six state components at five radii, matching coefficients, patch counts and CR statistics agree exactly |
+| Julia parameter sweep | 1120 points; maximum radial residual 7.56e-10; resolved Wronskian deviation 7.03e-9 |
+| Independent 192-bit/Taylor reference | 27 points; maximum Rin difference 1.25e-8 and Rup difference 2.04e-9 |
+| Native old/new query identity | 27 modes ×1000 points per backend; all six outputs bitwise identical with supplied lambda |
+| C++ / Rust vs frozen Julia states | Maximum relative differences 2.78e-8 / 8.29e-9 |
+| C++ / Rust independent ODE residual | 5.47e-10 / 3.33e-10 |
+| C++ / Rust resolved Wronskian deviation | 1.01e-8 / 1.14e-8 |
+| C++ / Rust largest CR acceptance ratio | 0.793 / 0.756, both below 1 |
+| Native angular stress comparisons | C++ 80 cases, maximum normalized lambda difference 1.64e-13; Rust 133 comparable cases, 1.01e-13 |
+| Rust extra angular cases | Two near-zero cases that failed in the old dense implementation converge with the banded path |
+| Wrapper checks | Python four groups passed; Julia 920 interface +42 negative/complex-frequency +58 binary identity assertions passed |
+| Native unit checks | C++ CR/GSN/index/WKB/angular checks passed; Rust 10 tests passed |
+| C++ phase checks | 2000 random plus 1157 boundary/subnormal cases against 384-bit arithmetic passed |
 
-The native validation thresholds are $`2\times10^{-7}`$ for relative differences
-in the six outputs and $`10^{-8}`$ for independent ODE residuals. These are
-acceptance thresholds for the complete test set, not typical errors at every
-parameter. Local `tol=1e-13` is not a global accuracy claim. The largest
-low-frequency Julia `Rup` difference against the high-precision reference is
-about $`2.25\times10^{-11}`$.
+Old/new state identity uses an identical precomputed lambda. The changed angular
+algorithm is independently tested to numerical tolerances, not required to
+return the same last bit. CR tests include nonholomorphic counterexamples and
+incorrect derivatives. Cross-interface identity compares Python and Julia
+against the same library; it does not equate independently written kernels.
+The C++ 80-case angular sweep retains its aggregate and worst case only;
+its temporary per-case output was not saved. Five targeted angular cases
+remain in the permanent C++ regression suite. The archive records that
+provenance explicitly rather than presenting those five as the full sweep.
 
-Each native version has **22 reflected amplitudes** classified as ill-conditioned
-using a matching-condition threshold of $`10^4`$. These pass an empirical
-absolute-error compatibility check but have **no reliable relative-accuracy
-guarantee**. `native/testdata/amplitudes_big.csv` contains 12 sets of 192-bit
-references, including $`a=0.7,\omega=10,100`$; other modes use frozen Float64
-references. Reference types and unresolved-reflection counts are recorded in
-the CSV. A large relative error in a nearly zero reflected coefficient does
-not imply an equally inaccurate radial solution, and a small ODE residual does
-not establish accuracy of that coefficient.
+The acceptance limits remain 2e-7 for native six-state comparisons and 1e-8
+for native ODE residuals. `tol=1e-13` is a local target, not a global error bound.
+Each native backend still has **22 unresolved reflected amplitudes** under the
+matching-condition threshold of 1e4. They pass an empirical absolute-error
+compatibility check, not a reliable relative-accuracy guarantee. Twelve sets
+of 192-bit amplitude references are retained in `native/testdata/amplitudes_big.csv`.
+Do not infer reflection accuracy solely from a small ODE residual.
 
-The native C ABI does not currently expose BigFloat, explicit MST/Tricomi U,
-intermediate expansion objects, angular eigenfunctions or user-defined complex
-continuation paths. These remain available in the Julia package. The native
-kernels implement the core boundary-value problem, real-radius queries and
-complex-frequency solves, using equivalent alternative boundary algorithms.
-Zero frequency, extremal Kerr, synchronous frequencies and exact Frobenius
-resonances are explicitly rejected. The macOS CI workflow is included; Linux
-build branches have not been validated on this machine.
+BigFloat, explicit MST/Tricomi U, angular eigenfunctions and user-defined complex
+continuation paths remain Julia features. Native kernels use Float64 and the
+validated asymptotic boundary strategy; they implement the core radial
+boundary-value problem and complex-frequency solves. Zero frequency, extremal
+Kerr, synchronous frequencies and exact Frobenius resonances are explicitly
+rejected. All measurements here are on macOS arm64; Linux build branches and
+remote CI execution were not validated in this run.
 
-## Comparison with the paper
+## Relation to the paper
 
 [Section IV, Figure 4 and Table I](https://arxiv.org/html/2507.15363v1#S4) report
-1000-point query times of about 0.2–1 ms on one thread of an Intel Xeon Gold 6342
-at 2.80 GHz. The three tabulated cases have initialization times of 32.8, 37.5
-and 49.5 μs and mean per-point times of 108, 107 and 136 ns.
+roughly 0.2–1 ms per 1000 points on one Intel Xeon Gold 6342 thread at 2.80 GHz.
+The three tabulated initialization times are 32.8, 37.5 and 49.5 microseconds;
+reported mean per-point times are 108, 107 and 136 nanoseconds.
 
-All 20 real-frequency query cases on this machine take less than 1 ms, reaching
-that timing range. At the lowest frequency, native radial initialization still
-takes about 238–291 μs, versus 396 μs for Julia. At $`a=0.7,\omega=1`$, the
-six-output mean cost is about 210–239 ns per point, above Table I's 136 ns.
-Initialization remains the main performance gap.
+The 20 real-frequency batch workloads reach that Figure 4 timing scale on this
+machine. Initialization remains above the tens-of-microseconds targets: at
+$`a=0.7,\omega=10^{-4}`$, radial construction is about 369 microseconds in Julia,
+226 in C++, and 198 in Rust. At $`a=0.7,\omega=1`$, complete six-output batch
+costs are about 170, 180 and 178 ns per point, respectively, above 136 ns.
 
-The authors' implementation has not been run on this machine. The paper does
-not establish identical derivative orders, angular initialization, CR checks
-and cache work for this benchmark. These are comparisons of reported timing
-scales, not a strict reproduction of the paper's speed or a language speedup
-ratio across different hardware.
+The authors' implementation has not been run on this computer, and matching
+angular work, derivative orders, CR checks and cache construction has not been
+confirmed. These are comparisons of timing scales, not a strict reproduction
+or a cross-hardware language speedup claim.
 
-## Reproduction and retained files
+## Reproduction
 
-Run commands from the repository root. The recorded environment is Julia
-1.11.9, Apple Clang 17.0.0, Rust 1.90.0, Python 3.12.14 and NumPy 2.3.5.
-C++ uses `-O3`; Rust uses release optimization, thin LTO and one codegen unit.
-Neither uses fast-math. Julia dependencies are pinned in `Manifest.toml`, Rust
-has no third-party crates, and native angular routines use system LAPACK/Accelerate.
+The recorded tools are Julia 1.11.9, Apple Clang 17, Rust 1.90, Python 3.12.14
+and NumPy 2.3.5. C++ uses `-O3`; Rust uses release optimization, thin LTO and
+one codegen unit. Neither uses fast-math. Julia dependencies are pinned;
+Rust has no third-party crates. Native angular solves use system LAPACK.
 
 ```sh
 sh native/build_all.sh
-julia --project=. -e 'using Pkg; Pkg.test()'
+native/build/test_cpp
+cargo test --release --offline --manifest-path native/rust/Cargo.toml
+julia --project=. test/runtests.jl
 python3 native/test_python.py
 julia --project=. native/test_julia.jl
 julia --project=. examples/validation_grid.jl
 julia --project=. examples/precision_comparison.jl
-sh native/run_comparison.sh
+julia --startup-file=no native/cpp/validate_phase.jl
+JH_SAMPLES=15 sh native/run_comparison.sh
 julia --project=examples/plotting examples/plotting/plot_languages.jl
 ```
 
-If a launcher cannot be used, set `JH_JULIA_BIN` and `JH_PYTHON_BIN` to the
-interpreter executables. `JULIA_DEPOT_PATH` can select a writable Julia depot.
-These are optional local environment settings, not fixed paths required by
-the source distribution.
+Set `JH_JULIA_BIN` and `JH_PYTHON_BIN` when using explicit interpreter paths.
+The comparison runner fixes the numerical library thread counts and records
+machine versions, input hashes and source hashes. The plot script accepts an
+optional archived directory argument and reads its data without recomputation.
 
-`run_comparison.sh` configures single-threaded execution and runs four common
-calling groups plus the direct Rust benchmark serially. It generates
-`output/comparison_{native_cpp,native_rust,python,julia}.csv`.
-The merged `output/language_comparison.csv` contains **580 rows**.
-`output/language_comparison_tables.md` contains summary tables, and
-`output/benchmark_environment.json` records the environment and source SHA-256
-hashes. The figure source is `examples/plotting/plot_languages.jl`, which exports
-PNG and SVG. The [published snapshot](benchmarks/2026-10-20/README.md) retains
-the measured data, metadata and supporting validation results; the figure is
-also available as [SVG](assets/language_comparison.svg).
-
-Frozen references are generated by `native/generate_reference.jl` and
-`native/generate_amplitude_reference.jl`. The recorded run used the previously
-validated source snapshot at `tmp/optimization_v2_baseline`, ensuring that the
-new native implementations were not each other's only reference. Complete
-reference CSV files are included with the source, so routine interface tests
-do not need to repeat high-precision reference generation.
-See the [native interface guide](native_interfaces.md) for commands, memory
-layout, lifecycle and concurrency requirements.
+The [round-three snapshot](benchmarks/2026-10-20-round3/README.md) retains all
+current and before timings, the exact baseline numerical sources, paired
+checks, validation data and environment. Its reproduction instructions also
+regenerate the before/after speedup table and figure. The [native interface
+guide](native_interfaces.md) documents layout, lifetime and concurrency.

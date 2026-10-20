@@ -1,0 +1,9 @@
+test_all_modes (__main__.NativeTests.test_all_modes) ... ok
+test_angular (__main__.NativeTests.test_angular) ... ok
+test_green_and_modes (__main__.NativeTests.test_green_and_modes) ... ok
+test_lifetime_and_errors (__main__.NativeTests.test_lifetime_and_errors) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.229s
+
+OK

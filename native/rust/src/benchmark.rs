@@ -1,10 +1,16 @@
+//! Direct-Rust comparison using the same mode table and six complex outputs as
+//! the foreign-function benchmarks. Warmup is excluded; ten samples are reduced
+//! to their median. Solution destruction is outside the initialization timer.
+
 use jianghan_rust::{Solution, C};
 use std::hint::black_box;
 use std::time::Instant;
+
 fn median(v: &mut [f64]) -> f64 {
     v.sort_by(f64::total_cmp);
     (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.
 }
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let input = args

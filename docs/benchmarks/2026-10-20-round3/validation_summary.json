@@ -1,0 +1,110 @@
+{
+  "recorded_date": "2026-10-20",
+  "platform": "Apple M4 Pro, macOS arm64",
+  "reliability_contract": {
+    "independent_cr_required": true,
+    "fast_math": false,
+    "local_tolerance": 1e-13,
+    "continuation_tolerance": "max(tol/100, 10eps(Float64))",
+    "wronskian_condition_limit": 10000.0
+  },
+  "tests": {
+    "julia_assertions": 661,
+    "julia_native_interface_assertions": 920,
+    "julia_native_negative_complex_assertions": 42,
+    "python_julia_binary_identity_assertions": 58,
+    "python_groups": 4,
+    "rust_unit_tests": 10,
+    "cpp_release": "passed",
+    "cpp_debug": "passed"
+  },
+  "julia_grid": {
+    "points": 1120,
+    "max_radial_residual": 7.56174813e-10,
+    "max_resolved_wronskian": 7.02772266e-09,
+    "max_cr_acceptance_ratio": 0.952330609
+  },
+  "julia_192_bit_taylor_reference": {
+    "points": 27,
+    "max_relative_in": 1.25037115e-08,
+    "max_relative_up": 2.04123286e-09,
+    "max_big_residual": 1.36668024e-31,
+    "max_big_wronskian": 2.82631397e-30
+  },
+  "julia_old_new_identity": {
+    "modes": 27,
+    "radii_per_mode": 5,
+    "state_components": 6,
+    "state_and_connection_difference": 0.0,
+    "patch_counts_and_cr_statistics_identical": true,
+    "evidence": "julia_numerical_identity.csv"
+  },
+  "native_old_new_identity": {
+    "modes_per_backend": 27,
+    "radii_per_mode": 1000,
+    "state_components": 6,
+    "bitwise_identical": true,
+    "lambda": "same frozen separation constant",
+    "evidence": "benchmark_variants.py checks full byte representations before emitting paired_native_variants.csv"
+  },
+  "wrapper_only_identity": {
+    "six_component_states": 540,
+    "bitwise_identical": true,
+    "normalizations": [
+      "paper",
+      "unit"
+    ],
+    "library": "same frozen native libraries"
+  },
+  "native": {
+    "cpp": {
+      "modes": 27,
+      "max_state_relative": 2.7788650542661133e-08,
+      "max_residual": 5.466292661643387e-10,
+      "max_resolved_wronskian": 1.0097183043776507e-08,
+      "max_resolved_amplitudes_relative": 3.2918481960718572e-09,
+      "max_cr_max_acceptance_ratio": 0.7928839528048571,
+      "unresolved_reflections": 22
+    },
+    "rust": {
+      "modes": 27,
+      "max_state_relative": 8.288573578311692e-09,
+      "max_residual": 3.3234984574623404e-10,
+      "max_resolved_wronskian": 1.1322356031377521e-08,
+      "max_resolved_amplitudes_relative": 4.732328934483731e-09,
+      "max_cr_max_acceptance_ratio": 0.7553311051791441,
+      "unresolved_reflections": 22
+    }
+  },
+  "cpp_phase_384_bit": {
+    "random_cases": 2000,
+    "log_boundary_subnormal_cases": 1157,
+    "max_normalized_log_error": 2.1375268828159125e-32,
+    "max_absolute_atan_error": 3.1062518815556344e-32,
+    "max_relative_complete_phase_error": 3.518424775015972e-15,
+    "evidence": "logs/cpp_phase_v3.log"
+  },
+  "measurement_rows": {
+    "language_comparison": 600,
+    "paired_native_variants": 108,
+    "julia_variants_check": 28
+  },
+  "validation_sequence": "Grid and 192-bit sweeps precede the final Julia inline-only correction. The complete 661-assertion suite and the 27-mode exact old/new comparison passed after that correction. Native source kernels were unchanged throughout the final checks.",
+  "limits": [
+    "Native reflection amplitudes can be unresolved under cancellation; see per-mode native_validation.csv.",
+    "Angular algorithms are compared by numerical tolerance, not bitwise equality.",
+    "All checks were local on macOS arm64; Linux and remote CI were not run in this optimization task."
+  ],
+  "logs_directory": "logs/",
+  "angular_validation": {
+    "cpp": "cpp_angular_validation.json (aggregate only; per-case interactive output not retained)",
+    "rust": "rust_angular_validation.json (133 comparable plus two newly converging near-zero cases)"
+  },
+  "format_checks": {
+    "julia": "30 files passed JuliaFormatter with AST preservation",
+    "python": "7 files passed Black 23.11.0",
+    "cpp": "all C++ sources/private headers passed Apple clang-format 17.0.0",
+    "rust": "cargo fmt --check passed",
+    "whitespace": "git diff --check passed"
+  }
+}

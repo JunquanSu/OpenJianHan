@@ -1,6 +1,6 @@
 # First optimization round: historical performance record
 
-This page preserves the first-round baseline. The second optimization round,
+This page preserves the first-round baseline. Subsequent optimization rounds,
 independent C++/Rust implementations and Python/Julia calling measurements are
 recorded in the [latest cross-language report](cross_language_performance.md).
 Statements about the "current" implementation below refer to the first round.

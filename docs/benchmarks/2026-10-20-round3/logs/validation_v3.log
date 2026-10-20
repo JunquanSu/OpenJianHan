@@ -1,0 +1,6 @@
+Precompiling JiangHan...
+   1127.6 ms  ✓ JiangHan
+  1 dependency successfully precompiled in 1 seconds. 37 already precompiled.
+Wrote 1120 rows to /Users/apple/Desktop/Project2/Jian_Han_julia/examples/../output/validation_grid.csv
+Maximum radial residual: 7.561748134126946e-10
+Maximum Wronskian deviation where condition < 1e4: 7.027722655094563e-9

@@ -1,0 +1,28 @@
+# Development-only formatting. JuliaFormatter is not a runtime dependency.
+style = "default"
+indent = 4
+margin = 96
+normalize_line_endings = "unix"
+whitespace_typedefs = true
+whitespace_ops_in_indices = true
+remove_extra_newlines = false
+preserve_single_line_blocks = false
+format_docstrings = false
+
+# Keep mathematical expressions, evaluation order, and control flow unchanged.
+always_for_in = false
+always_use_return = false
+annotate_untyped_fields_with_any = false
+conditional_to_if = false
+short_circuit_to_if = false
+short_to_long_function_def = false
+long_to_short_function_def = false
+import_to_using = false
+pipe_to_function_call = false
+separate_kwargs_with_semicolon = false
+trailing_zero = false
+transform_syntax_in_macros = false
+enforce_triplequoted_docstrings = false
+
+# Generated data, frozen baselines, and optional environments are not source.
+ignore = ["tmp", "output", "Manifest.toml"]
