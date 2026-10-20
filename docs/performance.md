@@ -1,73 +1,101 @@
-# 性能优化与论文计时对照
+# Performance optimization and comparison with the paper
 
-2026-10-20，macOS arm64，Julia 1.11.9。本次优化保留所有 CR 检查、
-原有局部精度阈值和低频 192 位保护精度。
+Recorded on 2026-10-20, using macOS arm64 and Julia 1.11.9. These optimizations
+retain all CR checks, the original local accuracy thresholds and 192-bit guard
+precision for the low-frequency branch.
 
-## 同机前后比较
+## Before and after on the same machine
 
-固定 \(s=-2,l=m=2,a=0.7\)，排除 JIT，10 次测量取中位数。
-批量查询在 \([2r_+,20r_+]\) 取 1000 点，实际消费
-\(R^{in},R^{in}_r,R^{in}_{rr},R^{up},R^{up}_r,R^{up}_{rr}\) 六个输出。
-优化前后的代码均使用修正后的同一计时脚本。初始化包含角向特征值计算、
-径向级数、连接系数、缓存及 CR 验收。
+The comparison fixes $`s=-2,l=m=2,a=0.7`$, excludes JIT compilation and reports
+the median of 10 measurements. Batch evaluation uses 1000 points in
+$`[2r_+,20r_+]`$ and consumes all six outputs:
+$`R^{in},R^{in}_r,R^{in}_{rr},R^{up},R^{up}_r,R^{up}_{rr}`$.
+The same corrected timing script is used for both versions. Initialization
+includes the angular eigenvalue, radial series, connection coefficients,
+caches and CR acceptance checks.
 
-| \(\omega\) | 初始化：之前 → 之后 | 1000 点查询：之前 → 之后 | 查询加速 |
+| $`\omega`$ | Initialization: before → after | 1000-point evaluation: before → after | Evaluation speedup |
 |---|---:|---:|---:|
-| \(10^{-4}\) | 1816.70 → 278.19 ms | 0.824 → 0.547 ms | 1.51 倍 |
-| 0.01 | 1.029 → 1.033 ms | 0.760 → 0.477 ms | 1.59 倍 |
-| 1 | 0.706 → 0.711 ms | 0.984 → 0.539 ms | 1.83 倍 |
-| 10 | 2.422 → 1.700 ms | 31.689 → 1.811 ms | 17.50 倍 |
-| 100 | 25.625 → 10.054 ms | 48.348 → 2.555 ms | 18.92 倍 |
+| $`10^{-4}`$ | 1816.70 → 278.19 ms | 0.824 → 0.547 ms | 1.51× |
+| 0.01 | 1.029 → 1.033 ms | 0.760 → 0.477 ms | 1.59× |
+| 1 | 0.706 → 0.711 ms | 0.984 → 0.539 ms | 1.83× |
+| 10 | 2.422 → 1.700 ms | 31.689 → 1.811 ms | 17.50× |
+| 100 | 25.625 → 10.054 ms | 48.348 → 2.555 ms | 18.92× |
 
-低频初始化加速约 **6.53 倍**。中等频率初始化基本持平。
-在这些案例中，1000 点查询的总分配从约 0.86–38.03 MB 降为 32 B 的固定返回开销。
-低频初始化的内存分配由约 690.6 MB 降为 156.3 MB。
+Low-frequency initialization is about **6.53×** faster. Initialization at
+intermediate frequencies is essentially unchanged. In these cases, total
+allocations for 1000-point evaluation fall from about 0.86–38.03 MB to a fixed
+32 B return overhead. Low-frequency initialization allocations fall from about
+690.6 MB to 156.3 MB.
 
-原始数据为 `output/benchmark_before.csv` 与 `output/benchmark.csv`；
-前者只含上述自旋，后者还包含 \(a=0,0.99,0.9999\)。
-早期的 `benchmark_original.csv` 未强制使用全部导数，不用于本表的加速比。
-同机墙钟计时仍有系统负载和频率变化的噪声，不能将小百分比差异解释成稳定加速。
+The raw data are in `output/benchmark_before.csv` and `output/benchmark.csv`.
+The former contains only the spin used above; the latter also includes
+$`a=0,0.99,0.9999`$. The earlier `benchmark_original.csv` did not force all
+derivatives to be consumed and is excluded from the speedup calculations in
+this table. Wall-clock timings on the same machine still vary with system load
+and clock frequency; small percentage differences do not establish a stable
+speedup.
 
-## 改动及其约束
+## Changes and validation requirements
 
-1. 消除分支中闭包捕获引起的类型不确定和装箱；为内部状态建立具体返回类型。
-   新测试检查公开 API 的类型推断和分配预算。
-2. 用固定扩展精度计算大相位，保留指数的高低两部分，避免逐点创建 MPFR 对象。
-   极端范围仍可回退 MPFR；与 192 位直接计算比较，并执行原有 CR 验收。
-3. 构造时合并 WKB 修正多项式，查询时复用；缓存 WKB 解直接按 \(R=EX\) 求值，
-   避免相反的两次变量变换。
-4. 为实轴缓存建立区间索引，保留最早覆盖片段的选择规则。
-   所有区间端点及相邻浮点数与原始线性搜索比较；复路径保持原有搜索。
-5. 低频两支共享 MST 系数，预计算权重与归一化。只有连续三层在保护精度下
-   均可忽略时才截断特殊函数求和，并与完整求和作回归比较。
-   CR 采样直接计算特殊函数值；解析导数仍单独计算，没有用 \(i f'\) 代替虚方向采样。
+1. Remove type instability and boxing caused by closure captures across
+   branches, and give internal states concrete return types. Additional tests
+   check public API inference and allocation budgets.
+2. Evaluate large phases at fixed extended precision, retaining the high and
+   low parts of the exponent to avoid creating MPFR objects at every point.
+   Extreme ranges retain the MPFR fallback. Results are compared with direct
+   192-bit evaluation and must pass the original CR checks.
+3. Combine WKB correction polynomials during construction and reuse them for
+   evaluation. Cached WKB solutions are evaluated directly through $`R=EX`$,
+   avoiding two opposing changes of variables.
+4. Build an interval index for the real-axis cache while preserving the rule
+   that selects the earliest covering segment. Every interval endpoint and its
+   neighboring floating-point values are compared with the original linear
+   search. Complex paths retain the original search.
+5. Share MST coefficients between the two low-frequency branches and precompute
+   weights and normalization. The special-function sum is truncated only after
+   three consecutive levels are negligible at the guard precision, with
+   regression comparisons against the full sum. CR sampling evaluates the
+   special functions directly; analytic derivatives are computed separately,
+   without replacing imaginary-direction sampling with $`i f'`$.
 
-完成 **445 项测试、1120 点参数扫描、27 点 192 位参考比较**。
-最大扫描残差为 \(7.57\times10^{-10}\)；Float64 与高精度参考最大差异约
-\(1.26\times10^{-8}\)。原有验收阈值未放宽，CR 最大验收比为 0.9524。
+Validation completed **445 tests, a 1120-point parameter sweep and a 27-point
+comparison with a 192-bit reference**. The largest sweep residual is
+$`7.57\times10^{-10}`$, and the largest difference between Float64 and the
+high-precision reference is about $`1.26\times10^{-8}`$. The original acceptance
+thresholds are unchanged; the maximum CR acceptance ratio is 0.9524.
 
-## 是否达到论文的效率
+## Comparison with the paper's performance
 
-**Julia 有能力实现这类紧凑数值内核，但当前实现尚未复现论文的全部性能。**
-实现相同数学方法，并不自动获得相同的初始化工作量、缓存布局和特殊函数成本。
-Julia 的类型稳定、预分配与编译预热原则可见
-[官方性能指南](https://docs.julialang.org/en/v1/manual/performance-tips/)。
+**Julia can implement these compact numerical kernels, but the current
+implementation has not reproduced all of the paper's performance results.**
+Implementing the same mathematical method does not automatically reproduce the
+same initialization workload, cache layout or special-function costs. Julia's
+principles for type stability, preallocation and compilation warmup are
+summarized in the
+[official performance guide](https://docs.julialang.org/en/v1/manual/performance-tips/).
 
-[论文第四节及表 I](https://arxiv.org/html/2507.15363v1#S4) 在单线程
-Intel Xeon Gold 6342 上报告，三组频率的 JH 初始化分别为
-32.8、37.5、49.5 μs，单点计时分别为 108、107、136 ns。
-本机初始化仍明显更慢，尤其低频 Arb 特殊函数分支；高频批量查询虽已有较大改善，
-仍未达到论文图 4 所报告的全部参数下 0.2–1 ms 范围。
+[Section IV and Table I of the paper](https://arxiv.org/html/2507.15363v1#S4)
+report JH initialization times of 32.8, 37.5 and 49.5 μs for three frequency
+cases, with single-point times of 108, 107 and 136 ns, using one thread on an
+Intel Xeon Gold 6342. Initialization on this machine remains substantially
+slower, particularly for the low-frequency Arb special-function branch.
+High-frequency batch evaluation has improved considerably but does not yet
+reach the 0.2–1 ms range across all parameters reported in the paper's Figure 4.
 
-普通频率的 1000 点批量查询目前约 0.5–0.9 ms，与该范围相近。
-严格宣称复现仍需在同一硬件上运行作者程序，明确计时是否包含角向本征值、
-两支解、导数阶数、初始化和检查，并统一数值精度及采样点。
-本次没有将跨硬件数值相除后解释成 Julia 与 Rust 的语言速度差。
+At ordinary frequencies, current 1000-point batch timings of about 0.5–0.9 ms
+are close to that range. A strict reproduction claim would require running the
+authors' implementation on the same hardware, clarifying whether timings
+include angular eigenvalues, both solution branches, derivative orders,
+initialization and checks, and matching the numerical precision and sampling
+points. Ratios of timings from different hardware are not used here to infer
+a language-level speed difference between Julia and Rust.
 
-后续最值得继续研究的是低频特殊函数的稳定递推和初始化工作量；
-这需要新的误差控制与验证，不能靠关闭 CR 或降低精度实现。
+Further work should focus on stable recurrences for low-frequency special
+functions and on the initialization workload. This requires additional error
+control and validation while retaining CR checks and numerical precision.
 
-## 重跑
+## Reproducing the measurements
 
 ```sh
 julia --project=. examples/benchmark.jl
@@ -77,5 +105,6 @@ julia --project=. examples/validation_grid.jl
 julia --project=. examples/precision_comparison.jl
 ```
 
-本工作区暂存的优化前代码位于 `tmp/performance_baseline/`，可用
-`--project=tmp/performance_baseline` 配合同一计时脚本重新测量。
+The pre-optimization code retained in the original workspace is under
+`tmp/performance_baseline/`. It can be measured with
+`--project=tmp/performance_baseline` and the same timing script.

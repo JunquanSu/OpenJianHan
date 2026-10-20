@@ -1,142 +1,182 @@
-# 验证记录
+# Validation record
 
-运行日期：2026-10-20。环境：macOS arm64，Julia 1.11.9。依赖版本固定在各环境的
-`Manifest.toml` 中。本记录区分方程残差、全局对照误差与计算耗时；三者不等价。
+Run date: 2026-10-20. Environment: macOS arm64, Julia 1.11.9. Dependency versions
+are pinned in each environment's `Manifest.toml`. This record distinguishes
+equation residuals, global comparison errors and computational cost; these
+measure different properties.
 
-## 自动测试
+## Automated tests
 
-`julia --project=. -e 'using Pkg; Pkg.test()'`：**445 项通过**（包含性能优化回归）。
+`julia --project=. -e 'using Pkg; Pkg.test()'`: **445 passed**, including
+regressions for the performance optimizations.
 
-| 测试组 | 通过数 |
+| Test group | Passed |
 |---|---:|
-| 输入与多项式代数 | 7 |
-| 相位保护精度、类型推断、分配预算与区间索引 | 32 |
-| 强制 CR、片段接缝、复路径独立性 | 18 |
-| 角向谱方法、归一化和导数 | 71 |
-| 四类边界局部解与原始径向 ODE | 61 |
-| GSN 已发布数值回归 | 4 |
-| 全局解、匹配点变化、高阶导数 | 159 |
-| 低频超几何分支与高精度对照 | 64 |
-| 高频 WKB、Taylor 对照与转向点 | 23 |
-| BigFloat 与边界振幅归一化 | 4 |
-| Green 函数导数跳跃、QNM 求根 | 2 |
+| Inputs and polynomial algebra | 7 |
+| Phase guard precision, inference, allocation budgets and interval indexing | 32 |
+| Mandatory CR checks, segment joins and complex-path independence | 18 |
+| Angular spectral method, normalization and derivatives | 71 |
+| Four local boundary solutions and the original radial ODE | 61 |
+| Regression against published GSN values | 4 |
+| Global solutions, matching-point variation and higher derivatives | 159 |
+| Low-frequency hypergeometric branch and high-precision comparisons | 64 |
+| High-frequency WKB, Taylor comparisons and turning points | 23 |
+| BigFloat and boundary-amplitude normalization | 4 |
+| Green-function derivative jump and QNM root finding | 2 |
 
-CR 反例包含 `conj(z)`、`abs2(z)` 和错误的解析导数。
-复路径测试比较直接到达终点与经过不同复中间点的结果。
-所有接受的延拓片段和边界种子都执行独立实/虚方向差分；
-CR 失败会触发缩步、Taylor 回退、边界起点重选或显式异常。
+CR counterexamples include `conj(z)`, `abs2(z)` and incorrect analytic
+derivatives. Complex-path tests compare direct continuation to an endpoint
+with paths through different complex intermediate points. Every accepted
+continuation segment and boundary seed undergoes independent real- and
+imaginary-direction finite differences. A failed CR check triggers a smaller
+step, Taylor fallback, a new boundary starting point or an explicit exception.
 
-## 参数扫描
+## Parameter sweep
 
-`examples/validation_grid.jl` 计算 \(s=-2,l=m=2\)，
-\(a\in\{0,0.7,0.99,0.9999\}\)，
-\(\omega\in\{10^{-4},0.01,0.3,1,10,100,0.4-0.08i\}\)。
-每组取 40 个对数间距的径向点，范围从 \(\max(2,1.01r_+)\) 至 200，
-共 **1120 行**，保存于 `output/validation_grid.csv`。
+`examples/validation_grid.jl` evaluates $`s=-2,l=m=2`$,
+$`a\in\{0,0.7,0.99,0.9999\}`$ and
+$`\omega\in\{10^{-4},0.01,0.3,1,10,100,0.4-0.08i\}`$.
+Each combination uses 40 logarithmically spaced radial points from
+$`\max(2,1.01r_+)`$ to 200, producing **1120 rows** in
+`output/validation_grid.csv`.
 
-| 自旋 \(a\) | 最大径向相对残差 | 条件数小于 \(10^4\) 时的最大 Wronskian 偏差 |
+| Spin $`a`$ | Maximum relative radial residual | Maximum Wronskian deviation when the condition number is below $`10^4`$ |
 |---|---:|---:|
-| 0 | \(9.18\times10^{-14}\) | \(4.40\times10^{-11}\) |
-| 0.7 | \(1.71\times10^{-13}\) | \(3.00\times10^{-11}\) |
-| 0.99 | \(1.31\times10^{-13}\) | \(4.05\times10^{-12}\) |
-| 0.9999 | \(7.57\times10^{-10}\) | \(7.03\times10^{-9}\) |
+| 0 | $`9.18\times10^{-14}`$ | $`4.40\times10^{-11}`$ |
+| 0.7 | $`1.71\times10^{-13}`$ | $`3.00\times10^{-11}`$ |
+| 0.99 | $`1.31\times10^{-13}`$ | $`4.05\times10^{-12}`$ |
+| 0.9999 | $`7.57\times10^{-10}`$ | $`7.03\times10^{-9}`$ |
 
-最差径向残差出现在 \(a=0.9999,\omega=0.4-0.08i,r=2\) 的 `Rup`。
-扫描没有过滤其误差。Wronskian 的所有原始值及相消条件数均保留在 CSV；
-只在条件数小于 \(10^4\) 时断言其双精度偏差小于 \(2\times10^{-8}\)。
-较大的条件数意味着该相减诊断在 Float64 下可能不可分辨，
-不能将它的偏差直接解释为解的误差。
+The largest radial residual occurs for `Rup` at
+$`a=0.9999,\omega=0.4-0.08i,r=2`$. This error is retained in the sweep.
+All raw Wronskian values and cancellation condition numbers are kept in the
+CSV. The double-precision Wronskian deviation is required to remain below
+$`2\times10^{-8}`$ only when the condition number is below $`10^4`$.
+Larger condition numbers mean that the subtraction-based diagnostic may not be
+resolvable in Float64, so its deviation cannot be interpreted directly as a
+solution error.
 
-默认 Float64 CR 基础容差约 \(1.50\times10^{-10}\)，最大测得 CR 残差为
-\(2.091\times10^{-10}\)。验收同时计入差分的显式舍入误差界；
-最大 `max_acceptance_ratio` 为 **0.9524**，所有值均不超过 1。
-这不是事后放宽阈值：相同验收规则用于每次构造与测试。
+The default Float64 CR base tolerance is about $`1.50\times10^{-10}`$, and the
+largest measured CR residual is $`2.091\times10^{-10}`$. Acceptance also includes
+an explicit finite-difference roundoff bound. The largest
+`max_acceptance_ratio` is **0.9524**, and every value is at most 1. The same
+acceptance rule is applied during construction and testing; the thresholds
+were not relaxed after the measurements.
 
-![径向残差与 Wronskian](../output/validation.png)
+![Radial residuals and Wronskian deviations](../output/validation.png)
 
-## 与高精度解比较
+## Comparison with high-precision solutions
 
-`examples/precision_comparison.jl` 使用相同二进制输入参数，分别重新计算 Float64
-和 192 位 BigFloat 模式（后者 `angular_tol=1e-38`、`tol=1e-30`、`order=72`；
-低频特殊函数使用 256 位）。比较的是解的函数值，不是只比较 ODE 残差。
-高精度参考关闭 WKB，使用纯 Taylor 延拓，因此也独立检查混合求解器的高频分支。
-`--low-only` 可单独复现低频稳定性回归。
+`examples/precision_comparison.jl` recomputes Float64 and 192-bit BigFloat modes
+from identical binary input parameters. The BigFloat calculations use
+`angular_tol=1e-38`, `tol=1e-30` and `order=72`, with 256-bit special-function
+evaluation at low frequencies. The comparison measures solution values as well
+as ODE residuals. The high-precision reference disables WKB and uses pure Taylor
+continuation, providing an independent check of the hybrid solver's
+high-frequency branch. Use `--low-only` to reproduce just the low-frequency
+stability regression.
 
-完整对照为 3 个自旋、3 个频率、3 个径向点，共 **27 行**。
-Float64 最大差异为 `Rin` 的 \(1.26\times10^{-8}\)，出现在
-\(a=0.9999,\omega=100,r=200\)。`Rup` 最大差异为
-\(3.23\times10^{-9}\)。高频远区的散射系数和线性组合会放大舍入误差；
-要求更高全局精度时需要直接用 BigFloat 求解。
-本次高精度参考的最大 ODE 残差约 \(1.37\times10^{-31}\)，最大
-Wronskian 偏差约 \(2.83\times10^{-30}\)。
+The full comparison covers 3 spins, 3 frequencies and 3 radial points, for
+**27 rows**. The largest Float64 difference is $`1.26\times10^{-8}`$ for `Rin`
+at $`a=0.9999,\omega=100,r=200`$. The largest `Rup` difference is
+$`3.23\times10^{-9}`$. Scattering coefficients and linear combinations in the
+high-frequency far region can amplify roundoff; use BigFloat directly when
+higher global accuracy is required. The largest ODE residual of the
+high-precision reference is about $`1.37\times10^{-31}`$, and its largest
+Wronskian deviation is about $`2.83\times10^{-30}`$.
 
-低频 \(\omega=10^{-4}\) 的最终对照结果如下，误差取 \(r=2,10,200\) 的最大值：
+The final low-frequency comparison at $`\omega=10^{-4}`$ is shown below, with
+each error maximized over $`r=2,10,200`$:
 
-| 自旋 \(a\) | `Rin` 相对差异 | `Rup` 相对差异 |
+| Spin $`a`$ | `Rin` relative difference | `Rup` relative difference |
 |---|---:|---:|
-| 0.7 | \(2.04\times10^{-14}\) | \(3.41\times10^{-13}\) |
-| 0.99 | \(9.46\times10^{-14}\) | \(1.01\times10^{-13}\) |
-| 0.9999 | \(3.70\times10^{-12}\) | \(2.73\times10^{-11}\) |
+| 0.7 | $`2.04\times10^{-14}`$ | $`3.41\times10^{-13}`$ |
+| 0.99 | $`9.46\times10^{-14}`$ | $`1.01\times10^{-13}`$ |
+| 0.9999 | $`3.70\times10^{-12}`$ | $`2.73\times10^{-11}`$ |
 
-开发时这个比较发现了向外传播低频衰减支的不稳定性。最终实现改为在波动区
-初始化无穷远基解再向内延拓。上述极端低频例已纳入自动回归测试。
+During development, this comparison exposed instability when propagating the
+low-frequency recessive branch outward. The final implementation initializes
+the basis solutions at infinity in the wave zone and continues them inward.
+The extreme low-frequency cases above are included in automated regression
+tests.
 
-复频 \(\omega=0.4-0.08i\) 的 Float64 `Rup` 在近区与高精度结果的差异可达
-\(3.23\times10^{-9}\)；因此本实现不承诺整个参数域中的机器精度。
-独立的 `examples/high_precision.jl` 在 \(a=0.99,\omega=0.4-0.08i\) 下示范
-更严格的 `tol=1e-32`，并同时打印残差、Wronskian 偏差与条件数。
-该例在 \(r=2,20,200\) 的出射解残差分别约为
-\(3.42\times10^{-49},1.91\times10^{-44},3.78\times10^{-58}\)；
-在 \(r=200\) 的 Wronskian 相消条件数已达 \(3.16\times10^{22}\)，
-192 位下仍得到约 \(4.21\times10^{-36}\) 的 Wronskian 偏差。
+For the complex frequency $`\omega=0.4-0.08i`$, the Float64 `Rup` solution in the
+near region can differ from the high-precision result by as much as
+$`3.23\times10^{-9}`$. The implementation therefore does not promise machine
+precision throughout the parameter domain. The separate
+`examples/high_precision.jl` example uses $`a=0.99,\omega=0.4-0.08i`$ and a
+stricter `tol=1e-32`, printing residuals, Wronskian deviations and condition
+numbers together. Its outgoing-solution residuals at $`r=2,20,200`$ are about
+$`3.42\times10^{-49},1.91\times10^{-44},3.78\times10^{-58}`$, respectively.
+At $`r=200`$, the Wronskian cancellation condition number reaches
+$`3.16\times10^{22}`$, yet the 192-bit calculation still gives a Wronskian
+deviation of about $`4.21\times10^{-36}`$.
 
-## 外部独立比较
+## Independent external comparison
 
-可选环境 `validation/` 使用 `GeneralizedSasakiNakamura.jl` 0.9.0 的线性方程
-数值积分，与本包的边界级数/解析延拓进行独立比较。测试模式为
-\((a,\omega)=(0,0.3),(0.7,0.5),(0.99,1)\)，每组计算 \(r=3,5,10,30\)。
-两者均转成单位透射归一化；GSN 自身也有积分和有限边界误差。
+The optional `validation/` environment numerically integrates the linear
+equations using `GeneralizedSasakiNakamura.jl` 0.9.0, providing an independent
+comparison with this package's boundary series and analytic continuation.
+The test modes are $`(a,\omega)=(0,0.3),(0.7,0.5),(0.99,1)`$, each evaluated at
+$`r=3,5,10,30`$. Both solutions are converted to unit-transmission normalization.
+GSN also has integration errors and errors associated with finite boundaries.
 
-| 比较量 | 最大相对差异 |
+| Quantity | Maximum relative difference |
 |---|---:|
-| `Rin` | \(4.23\times10^{-10}\) |
-| `Rup` | \(2.04\times10^{-10}\) |
-| \(B^{inc}\) | \(3.29\times10^{-10}\) |
-| \(B^{ref}\) | \(4.29\times10^{-10}\) |
+| `Rin` | $`4.23\times10^{-10}`$ |
+| `Rup` | $`2.04\times10^{-10}`$ |
+| $`B^{inc}`$ | $`3.29\times10^{-10}`$ |
+| $`B^{ref}`$ | $`4.29\times10^{-10}`$ |
 
-首次实现的外部比较原始数值保存于 `output/gsn_comparison.csv`。自动测试另外固定使用 GSN
-公开示例的特征值、振幅和函数值，无需安装这个较大的可选环境。
-比较脚本同时断言函数值及振幅均有限，且差异满足阈值。显式选择线性方程方式，
-避开本机可选库 Riccati 积分在部分参数下的失败以及自动模式的缓存兼容问题。
-该可选库的首次 JIT 编译可能需要数分钟。
+Raw values from the initial external comparison are saved in
+`output/gsn_comparison.csv`. Automated tests also use fixed eigenvalues,
+amplitudes and function values from published GSN examples, without requiring
+the larger optional environment. The comparison script asserts that all
+function values and amplitudes are finite and that differences meet the
+thresholds. It explicitly selects the linear-equation method to avoid Riccati
+integration failures for some parameters and automatic-mode cache compatibility
+issues encountered with the optional library on this machine. Its first JIT
+compilation may take several minutes.
 
-## 性能及适用范围
+## Performance and applicability
 
-`examples/benchmark.jl` 排除 JIT 预热，默认取 10 次中位数，分别记录初始化、
-1000 个点的双解及一二阶导数求值。生成 `output/benchmark.csv` 和对应图。
-低频 Arb 特殊函数、强制 CR 检查、高频相位保护精度都有实际开销。
-这些测量用于描述本 Julia 实现，不能代替论文 Rust 实现的计时，也没有验证
-论文相对于其他软件的全部性能优势。
+`examples/benchmark.jl` excludes JIT warmup and reports the median of 10 runs by
+default, recording initialization separately from evaluation of both solutions
+and their first and second derivatives at 1000 points. It produces
+`output/benchmark.csv` and the corresponding plots. Low-frequency Arb special
+functions, mandatory CR checks and guard precision for high-frequency phases
+all have real costs. These measurements describe this Julia implementation;
+they do not replace the paper's Rust timings or verify every performance
+advantage over other software reported in the paper.
 
-优化后本机 \(a=0.7\) 的代表性墙钟时间如下（数值验证结束后单独计时，
-仍不是与论文 Rust 程序在同一硬件上的对照）：
+Representative wall-clock times after optimization on this machine at
+$`a=0.7`$ are listed below. Timing was performed separately after numerical
+validation, and is not a comparison with the paper's Rust implementation on
+the same hardware.
 
-| \(\omega\) | 初始化 | 1000 点双解及一二阶导数 |
+| $`\omega`$ | Initialization | Both solutions and first/second derivatives at 1000 points |
 |---|---:|---:|
-| \(10^{-4}\) | 0.278 s | 0.547 ms |
+| $`10^{-4}`$ | 0.278 s | 0.547 ms |
 | 0.01 | 1.033 ms | 0.477 ms |
 | 1 | 0.711 ms | 0.539 ms |
 | 10 | 1.700 ms | 1.811 ms |
 | 100 | 10.054 ms | 2.555 ms |
 
-计时脚本实际消费全部六个返回值，防止编译器消除未使用的导数计算。
-本次优化前后对照与仍存在的性能差距见 [performance.md](performance.md)。
+The timing script consumes all six return values to prevent the compiler from
+eliminating unused derivative calculations. See [performance.md](performance.md)
+for the comparison before and after optimization and the remaining performance
+gap.
 
-![实测计时](../output/benchmark.png)
+![Measured timings](../output/benchmark.png)
 
-支持的是非零频率、非同步频率、非极端 Kerr 黑洞外区；精确共振及边界例外会
-显式报错。测试覆盖的参数是有限的。任意更高频率、较大模态数、较高导数阶数、
-强复频率或更接近极端自旋的应用，应通过增加精度、改变匹配点及独立算法复核。
-局部 CR 通过不是全局单值性或边界条件正确性的证明。
+The supported domain is the exterior of a nonextremal Kerr black hole at
+nonzero, nonsynchronous frequencies. Exact resonances and exceptional boundary
+cases raise explicit errors. Test coverage spans a finite set of parameters.
+Applications at higher frequencies, larger mode indices, higher derivative
+orders, frequencies with larger imaginary parts or spins closer to extremality
+should be checked with increased precision, different matching points and
+independent algorithms. Passing local CR checks does not prove global
+single-valuedness or correct boundary conditions.
 
-完整运行命令见根目录 README；所有数值检查脚本均可独立重跑。
+The root README lists all run commands. Every numerical validation script can
+be rerun independently.

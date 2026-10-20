@@ -1,12 +1,14 @@
 # JiangHan.jl
 
-在 Julia 中实现 Jiang–Han 齐次 Teukolsky 求解方法，依据
-[Jiang & Han, arXiv:2507.15363v1](https://arxiv.org/abs/2507.15363)。
-采用 \(G=c=M=1\)，求解 Kerr 外部区域 \(r>r_+\)。
+A Julia implementation of the Jiang–Han method for solving the homogeneous
+Teukolsky equation, based on
+[Jiang & Han, arXiv:2507.15363v1](https://arxiv.org/abs/2507.15363).
+The solver uses $`G=c=M=1`$ and covers the Kerr exterior $`r>r_+`$.
 
-## 快速运行
+## Quick start
 
-需要 Julia 1.10 或更新版本。首次安装会下载数学库依赖。
+Requires Julia 1.10 or later. The first installation downloads the mathematical
+library dependencies.
 
 ```sh
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
@@ -23,78 +25,94 @@ amp = amplitudes(sol; normalization=:unit)
 derivs = radial_derivatives(sol, :in, 10., 8)
 cr = analyticity_report(sol)
 
-angular = angular_mode(-2, 2, 2, 0.7*0.5) # 最后一个参数为 c=a*omega
-S = angular(0.3)                         # 参数为 x=cos(theta)
-Sd = angular_derivatives(angular, 0.3, 4) # 对 x 求导，不是对 theta
+angular = angular_mode(-2, 2, 2, 0.7*0.5) # The final argument is c=a*omega
+S = angular(0.3)                         # The argument is x=cos(theta)
+Sd = angular_derivatives(angular, 0.3, 4) # Derivatives with respect to x, not theta
 ```
 
-`radial` 返回函数值、一阶和二阶 **r 导数**；二阶导数由局部表达式直接微分，
-用于独立的方程残差验证。更高阶导数采用多项式化方程的七项递推。
-`normalization=:paper`（默认）表示局部 \(P\) 级数首项为 1；
-`:unit` 表示 `Rin` 的 `Btrans=1`、`Rup` 的 `Ctrans=1`。
-六个振幅都可通过 `amplitudes` 访问。
+`radial` returns the function value and its first and second **derivatives with
+respect to r**. The second derivative is obtained by directly differentiating
+the local expression, enabling an independent equation-residual check. Higher
+derivatives use a seven-term recurrence derived from the polynomial form of the
+equation. With `normalization=:paper` (the default), the leading coefficient of
+the local $`P`$ series is 1. With `:unit`, `Rin` has `Btrans=1` and `Rup` has
+`Ctrans=1`. All six amplitudes are available through `amplitudes`.
 
-## 论文功能覆盖
+## Coverage of the paper
 
-| 论文部分 | 实现与接口 |
+| Paper section | Implementation and interface |
 |---|---|
-| II A，近视界 Frobenius 展开 | `horizon_series`，ingoing/outgoing 两支 |
-| II B，无穷远渐近级数 | `infinity_series`，最优截断、余项残差检查 |
-| II C，普通点解析延拓 | `ordinary_series`、自适应步长和局部缓存 |
-| II D，全局匹配和渐近振幅 | `solve_radial`、`connection_coefficients`、`amplitudes` |
-| III，高频普通点展开 | `wkb_local`，任意阶递推；验收失败回退 Taylor |
-| III，高频视界展开 | `wkb_horizon`；与 Frobenius 独立对照后采用 |
-| IV，残差、Wronskian、计时 | `radial_residual`、`wronskian_deviation`、示例脚本 |
-| A，角向谱展开 | `angular_mode`、`spherical`、`spheroidal`，归一化 Jacobi 基 |
-| B，低频合流超几何展开 | `mst_coefficients`、`low_frequency_series`，双向最小解与 Tricomi U |
-| C，高阶导数 | `radial_derivatives`、`angular_derivatives`，固定带宽递推 |
-| D，无穷远展开独立检查 | `infinity_series` 内部执行 |
-| E，Wronskian 变换 | 物理 r 导数与 x 导数之间的正确 Jacobian，测试验证 |
-| F，转向点 | `turning_points`，实际频率的势函数四次多项式零点 |
-| 结论中的应用接口 | `green_function`、`boundary_determinant`、`find_mode` |
-| 用户要求的解析性验收 | 强制执行 `cauchy_riemann_check`，记录 `analyticity_report` |
+| II A: near-horizon Frobenius expansion | `horizon_series`, with ingoing and outgoing branches |
+| II B: asymptotic expansion at infinity | `infinity_series`, optimal truncation and remainder-residual checks |
+| II C: analytic continuation at ordinary points | `ordinary_series`, adaptive step sizes and local caches |
+| II D: global matching and asymptotic amplitudes | `solve_radial`, `connection_coefficients`, `amplitudes` |
+| III: high-frequency expansion at ordinary points | `wkb_local`, arbitrary-order recurrence with Taylor fallback when acceptance checks fail |
+| III: high-frequency horizon expansion | `wkb_horizon`, accepted after an independent comparison with Frobenius |
+| IV: residuals, Wronskians and timings | `radial_residual`, `wronskian_deviation`, example scripts |
+| A: angular spectral expansion | `angular_mode`, `spherical`, `spheroidal`, normalized Jacobi basis |
+| B: low-frequency confluent hypergeometric expansion | `mst_coefficients`, `low_frequency_series`, minimal solutions in both directions and Tricomi U |
+| C: higher derivatives | `radial_derivatives`, `angular_derivatives`, fixed-bandwidth recurrences |
+| D: independent check of the expansion at infinity | Performed internally by `infinity_series` |
+| E: Wronskian transformations | Tested Jacobian conversion between physical r derivatives and x derivatives |
+| F: turning points | `turning_points`, roots of the quartic potential polynomial at the current frequency |
+| Applications discussed in the conclusion | `green_function`, `boundary_determinant`, `find_mode` |
+| Additional analyticity acceptance requirement | Mandatory `cauchy_riemann_check`, recorded in `analyticity_report` |
 
-这里实现论文提出的齐次方程算法及其应用接口。引言提到的完整 EMRI 轨道演化、
-源项构建、探测器响应，不是这篇论文给出的算法。MST/Sasaki–Nakamura 的完整外部
-实现用作比较对象；低频所需的 MST 递推在本包内实现。
+This package implements the paper's homogeneous-equation algorithms and their
+application interfaces. Complete EMRI orbital evolution, source construction and
+detector response are mentioned in the introduction but are outside the
+algorithms presented in the paper. Full external MST/Sasaki–Nakamura
+implementations serve as comparison methods; the MST recurrence required for
+the low-frequency branch is implemented within this package.
 
-## Cauchy–Riemann 条件
+## Cauchy–Riemann conditions
 
-每个边界种子、每个接受的 Taylor/WKB 片段，都必须在一个复邻域内通过
+Every boundary seed and every accepted Taylor/WKB segment must pass the
+following checks in a complex neighborhood:
 
-\[
+```math
 u_x-v_y=0,\qquad u_y+v_x=0,\qquad
 \partial_{\bar z}f=\tfrac12(f_x+i f_y)=0.
-\]
+```
 
-检查沿实轴与虚轴分别进行五点有限差分并用两个步长作 Richardson 外推，
-另外比较解析导数；不是把解析导数
-乘以 \(i\) 代替第二个方向的检查。延拓片段的检查点包含离开实际路径的复数偏移。
-测试还检查片段接缝，以及同一端点沿两条复路径延拓的结果。
+The checks use independent five-point finite differences along the real and
+imaginary directions, followed by Richardson extrapolation with two step sizes.
+They also compare against the analytic derivative. Multiplying that derivative
+by $`i`$ does not replace sampling in the imaginary direction. Checkpoints for
+continuation segments include complex offsets away from the actual path.
+Tests also check segment joins and compare continuation to the same endpoint
+along two complex paths.
 
 ```julia
-analyticity_report(sol)   # 检查次数、最大 CR 残差、容差
+analyticity_report(sol)   # Check count, maximum CR residual and tolerance
 cauchy_riemann_check(exp, -0.7+0.2im;
                     radius=0.2, derivative=exp(-0.7+0.2im))
 cauchy_riemann_check(conj, -0.7+0.2im; radius=0.2) # passed=false
 ```
 
-局部数值 CR 检查是必要的验收条件，不是整个复平面解析性的证明。步长还必须受
-奇点、转向点和对数支切限制。CR 容差默认按当前浮点精度设定，可通过
-`solve_radial(...; cr_tol=...)` 收紧；不提供关闭检查的选项。
+Local numerical CR checks are necessary acceptance conditions, but do not prove
+analyticity throughout the complex plane. Step sizes must also respect
+singularities, turning points and logarithmic branch cuts. The default CR
+tolerance depends on the working floating-point precision and can be tightened
+with `solve_radial(...; cr_tol=...)`. There is no option to disable these checks.
 
-## 频率、精度与误差
+## Frequency, precision and error
 
-`omega` 可以是实数或复数，正负实频均有测试。默认在 `abs(omega)<0.01` 时
-选择低频展开；可指定 `infinity=:hypergeometric` 或 `:asymptotic` 交叉比较。
-低频最小解求根接口限定 `abs(omega)<=0.1`。`high_frequency=false`
-允许用普通 Taylor 方法独立核对高频结果。
+`omega` may be real or complex; both positive and negative real frequencies are
+tested. The low-frequency expansion is selected by default when
+`abs(omega)<0.01`. Specify `infinity=:hypergeometric` or `:asymptotic` to compare
+the two approaches. The low-frequency minimal-solution root-finding interface
+is restricted to `abs(omega)<=0.1`. Set `high_frequency=false` to check
+high-frequency results independently using ordinary Taylor continuation.
 
-支持 `Float64` 和 `BigFloat`。`tol` 控制局部数值验收，并不是全局相对误差保证。
-本次 192 位对照中，Float64 的最大函数值差异约为 \(1.3\times10^{-8}\)
-（\(a=0.9999,\omega=100,r=200\)）；完整参数和结果见验证记录。
-远区或带虚部频率下，Wronskian 可能由两个很大的数相减得到；请同时查看
-`wronskian_condition(sol,r)`。`eps(T)*condition` 给出相减的舍入误差量级。
+Both `Float64` and `BigFloat` are supported. `tol` controls local numerical
+acceptance and does not guarantee a global relative error. In the recorded
+192-bit comparison, the largest Float64 function-value difference was about
+$`1.3\times10^{-8}`$, at $`a=0.9999,\omega=100,r=200`$; see the validation
+record for the full parameters and results. In the far region or at complex
+frequencies, the Wronskian may involve subtracting two very large numbers.
+Inspect `wronskian_condition(sol,r)` as well: `eps(T)*condition` estimates the
+roundoff scale of that subtraction.
 
 ```julia
 setprecision(192) do
@@ -105,18 +123,22 @@ setprecision(192) do
 end
 ```
 
-若需要高精度角向本征值，应像上例那样用高精度输入及 `angular_tol` 构造模式；
-把已经舍入为 Float64 的 `lambda` 转成 BigFloat 无法恢复丢失的位数。
+For high-precision angular eigenvalues, construct the mode with high-precision
+inputs and an appropriate `angular_tol`, as above. Converting a `lambda` that
+has already been rounded to Float64 into BigFloat cannot recover lost digits.
 
-明确排除论文假设之外的 `omega=0`、`abs(a)=1`、同步频率
-\(\omega=ma/(2r_+)\)，以及产生对数项的精确 Frobenius 共振。
-这些情况不会返回伪造的数值，而是抛出异常。极端参数若无法满足截断/步长/
-CR 验收，也会抛出 `ConvergenceError`。
+The solver explicitly excludes cases outside the paper's assumptions:
+`omega=0`, `abs(a)=1`, the synchronous frequency $`\omega=ma/(2r_+)`$, and exact
+Frobenius resonances that introduce logarithmic terms. These cases raise
+exceptions. Extreme parameters also raise `ConvergenceError` when truncation,
+step-size or CR acceptance requirements cannot be met.
 
-低频无穷远基解从波动区向内延拓，避免向外传播衰减支时放大舍入污染。
-每个边界种子也必须通过 CR 检查；失败时调整起点重新检查，而不会跳过验收。
+The low-frequency basis solutions at infinity are continued inward from the
+wave zone to avoid amplifying roundoff contamination when propagating the
+recessive branch outward. Every boundary seed must pass the CR checks; a
+failure triggers a new starting point and another check.
 
-## 验证、复现实验和绘图
+## Validation, reproducibility and plotting
 
 ```sh
 julia --project=. test/runtests.jl
@@ -125,21 +147,26 @@ julia --project=. examples/benchmark.jl
 julia --project=. examples/high_precision.jl
 julia --project=. examples/precision_comparison.jl
 
-# 可选的绘图环境，不增加求解器的绘图库依赖
+# Optional plotting environment; keeps plotting dependencies separate from the solver
 julia --project=examples/plotting -e 'using Pkg; Pkg.instantiate()'
 julia --project=examples/plotting examples/plotting/plot_validation.jl
 
-# 可选的独立 GSN 数值比较环境
+# Optional environment for an independent numerical comparison with GSN
 julia --project=validation -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
 julia --project=validation validation/compare_gsn.jl
 ```
 
-输出写到 `output/`。参数扫描包含 4 个黑洞自旋、7 个实/复频率、40 个径向点。
-计时区分初始化和 1000 个点的双解及一、二阶导数求值，实际使用全部六个输出，
-排除 JIT，取 10 次中位数，并记录内存分配。
-实现包含强制 CR 检查、额外稳定性缓存和低频高精度特殊函数，不能把论文 Rust
-版本的性能数字直接视为本包的性能。实测数据以 `output/benchmark.csv` 为准。
+Results are written to `output/`. The parameter sweep covers 4 black-hole spins,
+7 real/complex frequencies and 40 radial points. Timings distinguish
+initialization from evaluation of both solutions and their first and second
+derivatives at 1000 points. All six outputs are consumed, JIT compilation is
+excluded, the median of 10 runs is reported, and memory allocations are recorded.
+The implementation includes mandatory CR checks, additional stability caches
+and high-precision special functions at low frequencies. The paper's Rust
+performance figures therefore do not directly describe this package; measured
+results are recorded in `output/benchmark.csv`.
 
-数值约定、推导和公式修正见 [docs/numerical_conventions.md](docs/numerical_conventions.md)；
-本次运行结果见 [docs/validation.md](docs/validation.md)；
-优化前后计时及与论文的差距见 [docs/performance.md](docs/performance.md)。
+See [numerical conventions](docs/numerical_conventions.md) for conventions,
+derivations and formula corrections, [validation](docs/validation.md) for the
+recorded results, and [performance](docs/performance.md) for timings before and
+after optimization and the remaining gap relative to the paper.
