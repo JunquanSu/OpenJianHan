@@ -62,13 +62,24 @@ end
 
 """Evaluate a polynomial and its first two derivatives by differentiated Horner."""
 function series_value(a::AbstractVector,z)
+    series_value_prefix(a,z,length(a))
+end
+function series_value_prefix(a::AbstractVector,z,N)
     y=zero(a[1]*z); d=y; d2=y
-    for k in reverse(eachindex(a))
+    @inbounds for k in N:-1:1
         d2=d2*z+2d
         d=d*z+y
         y=y*z+a[k]
     end
     (y,d,d2)
+end
+
+@inline function series_scalar(a::AbstractVector,z)
+    y=zero(a[1]*z)
+    @inbounds for k in reverse(eachindex(a))
+        y=y*z+a[k]
+    end
+    y
 end
 
 # Polynomial ODE A y'' + B y' + C y = 0, ordinary point.

@@ -22,12 +22,12 @@ function cauchy_riemann_check(f,z;radius,derivative=nothing,tol=nothing)
     # Extrapolating the fourth-order stencil gives sixth-order truncation and
     # permits larger displacements. This matters for exp(i*large*log(z)), whose
     # phase evaluation has more roundoff than a single arithmetic operation.
-    h=min(radius/8,eps(T)^(T(1)/7)*scale)
+    unrounded_step=min(radius/8,eps(T)^(T(1)/7)*scale)
     # Make +/-h, +/-2h and +/-h/2 representable offsets of both coordinates.
     # Otherwise subtractive rounding in z+h masquerades as a CR violation when
     # a large phase forces h to be very small compared with |z|.
     spacing=max(eps(real(z)),eps(imag(z)))
-    h=4spacing*round(h/(4spacing))
+    h=4spacing*round(unrounded_step/(4spacing))
     h>8eps(T)*max(abs(z),floatmin(T)) ||
         throw(ConvergenceError("Cauchy–Riemann stencil cannot resolve the neighbourhood at z=$z"))
     # Difference first, then multiply: constants cancel before large factors act.

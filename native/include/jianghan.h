@@ -31,6 +31,16 @@ int jh_diagnostics(const void *handle, double *out);
 /* Optional higher derivatives: branch=0 (in), 1 (up); 2*(n+1) doubles. */
 int jh_derivatives(const void *handle, int branch, double r, int n,
                    int unit, double *out);
+/* Native angular solve; out[2] is lambda=A+c*c-2*m*c. */
+int jh_separation_constant(int s, int l, int m, double c_re, double c_im,
+                           double tolerance, double *out);
+/* Four P-basis connections: infinity_in, infinity_out, horizon_in, horizon_out. */
+int jh_connections(const void *handle, double *out);
+/* Cancellation condition number of each matching determinant, same order. */
+int jh_connection_condition(const void *handle, double *out);
+/* Modified-boundary determinant. rho_h=rho_inf=0 gives standard QNM condition. */
+int jh_boundary_determinant(const void *handle, double rho_h_re, double rho_h_im,
+                            double rho_inf_re, double rho_inf_im, double *out);
 /* Version and supported algorithms; immutable string. */
 const char *jh_version(void);
 #ifdef __cplusplus

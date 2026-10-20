@@ -18,18 +18,26 @@ end
 # Multiplication by x in the normalized Jacobi/spherical basis of Eq. (101).
 function angular_matrix(s,m,c,L)
     T=typeof(real(c)); j0=max(abs(s),abs(m)); n=L-j0+1
-    X=zeros(T,n+1,n+1)
+    diagonal=Vector{T}(undef,n+1); offdiagonal=Vector{T}(undef,n)
     for (i,j) in enumerate(j0:L+1)
-        X[i,i]=j==0 ? zero(T) : -T(m*s)/(j*(j+1))
+        diagonal[i]=j==0 ? zero(T) : -T(m*s)/(j*(j+1))
         if i<=n
             k=T(j+1)
-            X[i,i+1]=X[i+1,i]=sqrt((k*k-m*m)*(k*k-s*s)/(k*k*(4k*k-1)))
+            offdiagonal[i]=sqrt((k*k-m*m)*(k*k-s*s)/(k*k*(4k*k-1)))
         end
     end
-    # Include the extra row before squaring, including the last diagonal coupling.
-    H=Matrix{Complex{T}}(2s*c*X[1:n,1:n]-c*c*(X*X)[1:n,1:n])
+    # X is tridiagonal: form its square's five diagonals directly. Include the
+    # extra angular basis row through offdiagonal[n]^2 on the final diagonal.
+    H=zeros(Complex{T},n,n)
     for (i,j) in enumerate(j0:L)
-        H[i,i]+=j*(j+1)-s*(s+1)
+        d=diagonal[i]; lower=i==1 ? zero(T) : offdiagonal[i-1]^2
+        H[i,i]=j*(j+1)-s*(s+1)+2s*c*d-c*c*(d*d+lower+offdiagonal[i]^2)
+        if i<n
+            H[i,i+1]=H[i+1,i]=offdiagonal[i]*(2s*c-c*c*(d+diagonal[i+1]))
+        end
+        if i<n-1
+            H[i,i+2]=H[i+2,i]=-c*c*offdiagonal[i]*offdiagonal[i+1]
+        end
     end
     H
 end

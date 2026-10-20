@@ -1,9 +1,47 @@
-# JiangHan.jl
+# OpenJianHan
 
-A Julia implementation of the Jiang–Han method for solving the homogeneous
-Teukolsky equation, based on
+Independent Julia, C++ and Rust implementations of the Jiang–Han method for
+solving the homogeneous Teukolsky equation, with Python and Julia bindings for
+the native libraries. Based on
 [Jiang & Han, arXiv:2507.15363v1](https://arxiv.org/abs/2507.15363).
 The solver uses $`G=c=M=1`$ and covers the Kerr exterior $`r>r_+`$.
+
+## Measured performance
+
+**Julia, C++ and Rust all evaluate 1000 radial points in under 1 ms across the
+20 measured real-frequency cases.** Each point includes both physical solutions
+and their first and second radial derivatives: six complex outputs, all consumed.
+
+Measured on **Apple M4 Pro, macOS arm64, 2026-10-20**, with one thread, Float64,
+mandatory Cauchy–Riemann checks, warmup followed by the median of 10 runs, and no
+fast-math. The sweep fixes $`s=-2,\ell=m=2`$ and uses four spins and five frequencies.
+
+![Julia, C++ and Rust initialization, evaluation and interface benchmarks](docs/assets/language_comparison.png)
+
+The first two timing columns below fix $`a=0.7,\omega M=1`$; all times are in **ms**.
+Radial initialization starts with a precomputed angular separation constant.
+The plot above reports full initialization, including the angular solve.
+
+| Implementation | Radial initialization | Query at 1000 points | Query range across 20 modes |
+|---|---:|---:|---:|
+| Julia | 0.158 | 0.239 | 0.236–0.736 |
+| C++ | 0.103 | 0.210 | 0.178–0.989 |
+| Rust | 0.113 | 0.210 | 0.210–0.632 |
+
+Julia uses direct scalar evaluation; C++ and Rust use batch C ABI calls through
+the same native driver. The lower plot compares scalar and batch calls through
+Python and Julia. Python batching substantially reduces per-call overhead;
+Python and Julia wrappers return bitwise-identical results from the same native
+library for the tested inputs.
+
+Paper timings in gray were measured on a different processor and are reference
+values. These results do not establish a language speedup over the paper;
+initialization remains above its reported tens-of-microseconds timings.
+
+[Full comparison and validation](docs/cross_language_performance.md) ·
+[Raw data and environment](docs/benchmarks/2026-10-20/README.md) ·
+[Vector figure](docs/assets/language_comparison.svg) ·
+[Native build and API guide](docs/native_interfaces.md)
 
 ## Quick start
 
@@ -99,8 +137,10 @@ with `solve_radial(...; cr_tol=...)`. There is no option to disable these checks
 ## Frequency, precision and error
 
 `omega` may be real or complex; both positive and negative real frequencies are
-tested. The low-frequency expansion is selected by default when
-`abs(omega)<0.01`. Specify `infinity=:hypergeometric` or `:asymptotic` to compare
+tested. Real Float64 modes now use the validated asymptotic initializer by
+default, including at low frequencies. BigFloat and complex modes select the
+hypergeometric expansion when `abs(omega)<0.01`. Specify
+`infinity=:hypergeometric` or `:asymptotic` to compare
 the two approaches. The low-frequency minimal-solution root-finding interface
 is restricted to `abs(omega)<=0.1`. Set `high_frequency=false` to check
 high-frequency results independently using ordinary Taylor continuation.
@@ -162,7 +202,7 @@ initialization from evaluation of both solutions and their first and second
 derivatives at 1000 points. All six outputs are consumed, JIT compilation is
 excluded, the median of 10 runs is reported, and memory allocations are recorded.
 The implementation includes mandatory CR checks, additional stability caches
-and high-precision special functions at low frequencies. The paper's Rust
+and an optional high-precision special-function initializer. The paper's Rust
 performance figures therefore do not directly describe this package; measured
 results are recorded in `output/benchmark.csv`.
 
@@ -170,3 +210,24 @@ See [numerical conventions](docs/numerical_conventions.md) for conventions,
 derivations and formula corrections, [validation](docs/validation.md) for the
 recorded results, and [performance](docs/performance.md) for timings before and
 after optimization and the remaining gap relative to the paper.
+
+## C++, Rust and Python/Julia interfaces
+
+Independent Float64 native implementations are available in `native/cpp` and
+`native/rust`, with scalar and batch interfaces in `bindings/python` and
+`bindings/julia`. Both libraries perform their own angular eigenvalue and radial
+calculations and enforce CR checks. Julia retains arbitrary precision,
+MST/Tricomi U and the full angular-function research APIs.
+
+```sh
+sh native/build_all.sh
+python3 native/test_python.py
+julia --project=. native/test_julia.jl
+sh native/run_comparison.sh
+```
+
+See [native API and examples](docs/native_interfaces.md) and the
+[measured cross-language comparison](docs/cross_language_performance.md).
+The comparison separates radial initialization, full initialization including
+angular work, scalar calls, and batch calls. Python and Julia calls to the same
+native binary are additionally checked for bitwise output equality.

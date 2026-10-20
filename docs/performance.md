@@ -1,4 +1,9 @@
-# Performance optimization and comparison with the paper
+# First optimization round: historical performance record
+
+This page preserves the first-round baseline. The second optimization round,
+independent C++/Rust implementations and Python/Julia calling measurements are
+recorded in the [latest cross-language report](cross_language_performance.md).
+Statements about the "current" implementation below refer to the first round.
 
 Recorded on 2026-10-20, using macOS arm64 and Julia 1.11.9. These optimizations
 retain all CR checks, the original local accuracy thresholds and 192-bit guard

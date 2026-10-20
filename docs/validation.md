@@ -7,19 +7,20 @@ measure different properties.
 
 ## Automated tests
 
-`julia --project=. -e 'using Pkg; Pkg.test()'`: **445 passed**, including
+`julia --project=. -e 'using Pkg; Pkg.test()'`: **615 passed**, including
 regressions for the performance optimizations.
 
 | Test group | Passed |
 |---|---:|
 | Inputs and polynomial algebra | 7 |
 | Phase guard precision, inference, allocation budgets and interval indexing | 32 |
-| Mandatory CR checks, segment joins and complex-path independence | 18 |
+| Mandatory CR checks, segment joins and complex-path independence | 20 |
 | Angular spectral method, normalization and derivatives | 71 |
 | Four local boundary solutions and the original radial ODE | 61 |
+| Physical infinity phase and derivative-weighted query tail bounds | 96 |
 | Regression against published GSN values | 4 |
 | Global solutions, matching-point variation and higher derivatives | 159 |
-| Low-frequency hypergeometric branch and high-precision comparisons | 64 |
+| Low-frequency hypergeometric branch and high-precision comparisons | 136 |
 | High-frequency WKB, Taylor comparisons and turning points | 23 |
 | BigFloat and boundary-amplitude normalization | 4 |
 | Green-function derivative jump and QNM root finding | 2 |
@@ -42,13 +43,13 @@ $`\max(2,1.01r_+)`$ to 200, producing **1120 rows** in
 
 | Spin $`a`$ | Maximum relative radial residual | Maximum Wronskian deviation when the condition number is below $`10^4`$ |
 |---|---:|---:|
-| 0 | $`9.18\times10^{-14}`$ | $`4.40\times10^{-11}`$ |
-| 0.7 | $`1.71\times10^{-13}`$ | $`3.00\times10^{-11}`$ |
-| 0.99 | $`1.31\times10^{-13}`$ | $`4.05\times10^{-12}`$ |
+| 0 | $`1.04\times10^{-13}`$ | $`4.40\times10^{-11}`$ |
+| 0.7 | $`6.91\times10^{-14}`$ | $`7.07\times10^{-11}`$ |
+| 0.99 | $`1.05\times10^{-13}`$ | $`3.70\times10^{-12}`$ |
 | 0.9999 | $`7.57\times10^{-10}`$ | $`7.03\times10^{-9}`$ |
 
 The largest radial residual occurs for `Rup` at
-$`a=0.9999,\omega=0.4-0.08i,r=2`$. This error is retained in the sweep.
+$`a=0.9999,\omega=0.4-0.08i,r\simeq3.60944`$. This error is retained in the sweep.
 All raw Wronskian values and cancellation condition numbers are kept in the
 CSV. The double-precision Wronskian deviation is required to remain below
 $`2\times10^{-8}`$ only when the condition number is below $`10^4`$.
@@ -63,7 +64,7 @@ an explicit finite-difference roundoff bound. The largest
 acceptance rule is applied during construction and testing; the thresholds
 were not relaxed after the measurements.
 
-![Radial residuals and Wronskian deviations](../output/validation.png)
+![Radial residuals and Wronskian deviations](assets/validation.png)
 
 ## Comparison with high-precision solutions
 
@@ -79,7 +80,7 @@ stability regression.
 The full comparison covers 3 spins, 3 frequencies and 3 radial points, for
 **27 rows**. The largest Float64 difference is $`1.26\times10^{-8}`$ for `Rin`
 at $`a=0.9999,\omega=100,r=200`$. The largest `Rup` difference is
-$`3.23\times10^{-9}`$. Scattering coefficients and linear combinations in the
+$`2.05\times10^{-9}`$. Scattering coefficients and linear combinations in the
 high-frequency far region can amplify roundoff; use BigFloat directly when
 higher global accuracy is required. The largest ODE residual of the
 high-precision reference is about $`1.37\times10^{-31}`$, and its largest
@@ -90,9 +91,9 @@ each error maximized over $`r=2,10,200`$:
 
 | Spin $`a`$ | `Rin` relative difference | `Rup` relative difference |
 |---|---:|---:|
-| 0.7 | $`2.04\times10^{-14}`$ | $`3.41\times10^{-13}`$ |
-| 0.99 | $`9.46\times10^{-14}`$ | $`1.01\times10^{-13}`$ |
-| 0.9999 | $`3.70\times10^{-12}`$ | $`2.73\times10^{-11}`$ |
+| 0.7 | $`2.04\times10^{-14}`$ | $`3.99\times10^{-12}`$ |
+| 0.99 | $`9.46\times10^{-14}`$ | $`1.78\times10^{-12}`$ |
+| 0.9999 | $`3.70\times10^{-12}`$ | $`2.26\times10^{-11}`$ |
 
 During development, this comparison exposed instability when propagating the
 low-frequency recessive branch outward. The final implementation initializes
@@ -102,7 +103,7 @@ tests.
 
 For the complex frequency $`\omega=0.4-0.08i`$, the Float64 `Rup` solution in the
 near region can differ from the high-precision result by as much as
-$`3.23\times10^{-9}`$. The implementation therefore does not promise machine
+$`2.05\times10^{-9}`$. The implementation therefore does not promise machine
 precision throughout the parameter domain. The separate
 `examples/high_precision.jl` example uses $`a=0.99,\omega=0.4-0.08i`$ and a
 stricter `tol=1e-32`, printing residuals, Wronskian deviations and condition
@@ -149,7 +150,7 @@ all have real costs. These measurements describe this Julia implementation;
 they do not replace the paper's Rust timings or verify every performance
 advantage over other software reported in the paper.
 
-Representative wall-clock times after optimization on this machine at
+Historical wall-clock times after the **first** optimization round on this machine at
 $`a=0.7`$ are listed below. Timing was performed separately after numerical
 validation, and is not a comparison with the paper's Rust implementation on
 the same hardware.
@@ -167,7 +168,7 @@ eliminating unused derivative calculations. See [performance.md](performance.md)
 for the comparison before and after optimization and the remaining performance
 gap.
 
-![Measured timings](../output/benchmark.png)
+![Measured timings](assets/benchmark.png)
 
 The supported domain is the exterior of a nonextremal Kerr black hole at
 nonzero, nonsynchronous frequencies. Exact resonances and exceptional boundary
@@ -177,6 +178,17 @@ orders, frequencies with larger imaginary parts or spins closer to extremality
 should be checked with increased precision, different matching points and
 independent algorithms. Passing local CR checks does not prove global
 single-valuedness or correct boundary conditions.
+
+The second optimization round and native implementations supersede the timing
+table above; see [cross-language performance](cross_language_performance.md).
+Numerical validation was rerun: 615 Julia tests, the 1120-point sweep, and all
+27 high-precision comparisons pass. Native integration adds 920 Julia-interface
+checks, 42 negative/complex-low-frequency checks and 58 cross-interface identity
+checks, plus Python validation of
+27 modes × 5 radii per backend, angular eigenvalues, higher derivatives,
+Green jump, QNM and error paths. Python and Julia callers return bitwise-identical
+arrays from each native binary for identical inputs. Ill-conditioned reflected
+amplitudes are reported separately; reliable relative precision is not claimed.
 
 The root README lists all run commands. Every numerical validation script can
 be rerun independently.

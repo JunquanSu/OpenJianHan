@@ -12,14 +12,20 @@ const Patch{T}=Union{TaylorPatch{T},WKBPatch{T}}
 center(p::TaylorPatch)=p.center
 center(p::WKBPatch)=p.expansion.center
 patch_value(mode,p::TaylorPatch,x)=series_value(p.coefficients,x-p.center)
+patch_scalar(mode,p::TaylorPatch,x)=series_scalar(p.coefficients,x-p.center)
 function patch_value(mode,p::WKBPatch,x;terms=length(p.expansion.corrections))
     a=wkb_basis(p.expansion,x,1;terms); b=wkb_basis(p.expansion,x,-1;terms)
     normal_to_p(mode,x,combine_states(a,b,p.weights[1],p.weights[2]))
 end
 physical_patch_value(mode,p::TaylorPatch,x)=to_radial(mode,x,patch_value(mode,p,x))
+function physical_patch_value(mode,p::TaylorPatch,x::Real)
+    if iszero(imag(p.center))
+        return to_radial(mode,x,series_value(p.coefficients,x-real(p.center)))
+    end
+    to_radial(mode,complex(x),patch_value(mode,p,complex(x)))
+end
 function physical_patch_value(mode,p::WKBPatch,x)
-    a=wkb_basis(p.expansion,x,1); b=wkb_basis(p.expansion,x,-1)
-    normal_to_radial(mode,x,combine_states(a,b,p.weights[1],p.weights[2]))
+    normal_to_radial(mode,x,wkb_weighted(p.expansion,x,p.weights))
 end
 
 struct RealPatchIndex{T}
@@ -125,12 +131,18 @@ function continue_path(p::TeukolskyMode{T},x0,state,target;
             for retry in 1:100
                 trial=series_value(coeff,h)
                 scale=max(abs(trial[1]),abs(h*trial[2]),abs(y),eps(T)*abs(d))
-                tail=sum(abs(coeff[n+1]*h^n)*max(1,n) for n in order-3:order)
+                # A generator would capture h, which is reassigned on retries,
+                # boxing every subsequent step calculation in Julia's lowering.
+                tail=zero(T)
+                @inbounds for n in order-3:order
+                    tail+=abs(coeff[n+1]*h^n)*max(1,n)
+                end
                 if isfinite(tail) && tail<=tol*scale && all(isfinite,trial)
                     tp=TaylorPatch(x,T(abs(h)),coeff)
                     z=cr_probe(p,x,h)
                     cr=check_local_analyticity(p,t->patch_value(p,tp,t),z,
-                        patch_value(p,tp,z),abs(h)/4;tol=cr_tol)
+                        patch_value(p,tp,z),abs(h)/4;tol=cr_tol,
+                        scalar=t->patch_scalar(p,tp,t))
                     if cr.passed
                         patch=tp; candidate=trial
                         cr_count+=1; cr_max=max(cr_max,cr.residual)
@@ -176,8 +188,11 @@ end
 
 Construct both homogeneous solutions and all scattering amplitudes. The four local
 bases have leading P coefficient one; use `normalization=:unit` to obtain unit
-transmission for the physical radial solutions. `infinity=:auto` selects the
-confluent hypergeometric expansion below |omega|=0.01.
+transmission for the physical radial solutions. `infinity=:auto` uses the
+residual-checked inverse-power expansion for real Float64 frequencies, including
+low frequency. For complex frequencies and higher precision it selects the
+confluent hypergeometric expansion below |omega|=0.01; `infinity=:hypergeometric`
+requests that independent method explicitly.
 """
 solve_radial(s,l,m,a,ω;lambda=nothing,kwargs...)=
     solve_radial(TeukolskyMode(s,l,m,a,ω;lambda);kwargs...)
@@ -191,7 +206,9 @@ function solve_radial(p::TeukolskyMode{T};tol=T(1e-13),match_x=-1,
     isfinite(xm) && xm<0 || throw(DomainError(xm,"match_x must be finite and negative"))
     order>=12 || throw(ArgumentError("order must be at least 12"))
     infinity in (:auto,:asymptotic,:hypergeometric) || throw(ArgumentError("invalid infinity method"))
-    method=infinity==:auto ? (abs(p.omega)<T(0.01) ? :hypergeometric : :asymptotic) : infinity
+    method=infinity==:auto ?
+        ((T!==Float64 || !iszero(imag(p.omega))) && abs(p.omega)<T(0.01) ?
+         :hypergeometric : :asymptotic) : infinity
     localtol=max(tol/100,10eps(T))
     crtol=isnothing(cr_tol) ? 500eps(T)^(T(4)/5) : T(cr_tol)
     crtol>0 || throw(ArgumentError("cr_tol must be positive"))
@@ -360,13 +377,25 @@ end
 function physical_state(sol::RadialSolution{T},branch,x)::NTuple{3,Complex{T}} where T
     branch in (:in,:up) || throw(ArgumentError("radial branch must be :in or :up"))
     j=branch==:in ? 1 : 4
+    if T===Float64 && sol.infinity_method==:asymptotic && x<=sol.match
+        ii,oo=sol.infinity
+        if branch==:up && -x>=oo.radius
+            return physical_infinity_value(sol.mode,oo,x,:out)
+        elseif branch==:in && -x>=max(ii.radius,oo.radius)
+            a=physical_infinity_value(sol.mode,ii,x,:in)
+            b=physical_infinity_value(sol.mode,oo,x,:out)
+            ci,co=sol.connection[1:2]
+            result=combine_states(a,b,ci,co)
+            abs(ci*a[1])+abs(co*b[1])<=50abs(result[1]) && return result
+        end
+    end
     index=sol.real_indices[j]
     if !isempty(index.boundaries)
         k=indexed_patch(index,x)
         if k>0
             patch=sol.paths[j][k]
             abs(x-center(patch))<=patch.radius &&
-                return physical_patch_value(sol.mode,patch,complex(x))
+                return physical_patch_value(sol.mode,patch,x)
             # Only a rounded endpoint can reach this fallback.
             return to_radial(sol.mode,complex(x),p_solution(sol,branch,x))
         end
@@ -374,7 +403,7 @@ function physical_state(sol::RadialSolution{T},branch,x)::NTuple{3,Complex{T}} w
     end
     for patch in sol.paths[j]
         abs(x-center(patch))<=patch.radius &&
-            return physical_patch_value(sol.mode,patch,complex(x))
+            return physical_patch_value(sol.mode,patch,x)
     end
     to_radial(sol.mode,complex(x),p_solution(sol,branch,x))
 end

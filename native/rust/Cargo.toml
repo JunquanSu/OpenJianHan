@@ -1,0 +1,17 @@
+[package]
+name = "jianghan-rust"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "jianghan_rust"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[[bin]]
+name = "jianghan-rust-benchmark"
+path = "src/benchmark.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

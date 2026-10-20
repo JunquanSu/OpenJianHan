@@ -4,3 +4,6 @@ tmp/
 output/
 *.cov
 *.mem
+native/build/
+native/rust/target/
+__pycache__/

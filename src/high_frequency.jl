@@ -93,6 +93,26 @@ function wkb_basis(w::WKBLocal,x,sign::Int;terms=length(w.corrections))
     (e*y,e*(dy+L*y),e*(d2y+2L*dy+(L^2+sign*w.beta*d2η)*y))
 end
 
+function wkb_weighted(w::WKBLocal,x,weights;terms=length(w.corrections))
+    terms==length(w.corrections) ||
+        return combine_states(wkb_basis(w,x,1;terms),wkb_basis(w,x,-1;terms),weights...)
+    z=x isa Real && iszero(imag(w.center)) ? x-real(w.center) : x-w.center
+    _wkb_weighted(w,z,weights)
+end
+function _wkb_weighted(w,z,weights)
+    η,dη,d2η=series_value(w.eta,z)
+    h,dh,d2h=series_value(w.prefactor,z)
+    S1,dS1,d2S1=series_value(w.combined[1],z)
+    S2,dS2,d2S2=series_value(w.combined[2],z)
+    L=w.beta*dη; Lp=w.beta*d2η
+    e1=weights[1]*exp(w.beta*η); e2=weights[2]*exp(-w.beta*η)
+    v=e1*S1+e2*S2
+    d=e1*(dS1+L*S1)+e2*(dS2-L*S2)
+    d2=e1*(d2S1+2L*dS1+(L*L+Lp)*S1)+
+        e2*(d2S2-2L*dS2+(L*L-Lp)*S2)
+    (h*v,dh*v+h*d,d2h*v+2dh*d+h*d2)
+end
+
 function normal_to_p(p,x,state)
     # P=(E/T)X, all derivatives in x.
     q=-(p.s+1)/2

@@ -1,0 +1,279 @@
+"""Python/NumPy interface to the independent Jiang–Han C++ and Rust solvers.
+
+No Julia process is started. Angular eigenvalues and radial solutions are
+computed in the selected native library. The separate ``angular_mode`` function
+provides a NumPy spectral reference and angular eigenvectors.
+Use ``evaluate_batch`` to amortize Python/FFI overhead.
+"""
+from __future__ import annotations
+
+import ctypes as ct
+import math
+import pathlib
+import sys
+
+import numpy as np
+
+
+class ConvergenceError(RuntimeError):
+    pass
+
+
+def _indices(s, l, m):
+    if not all(isinstance(v, (int, np.integer)) for v in (s, l, m)):
+        raise ValueError("s, l, m must be integers")
+    if l < max(abs(s), abs(m)):
+        raise ValueError("l must be >= max(|s|, |m|)")
+    if not all(-(2**31) < v < 2**31 for v in (s,l,m)):
+        raise ValueError("indices must fit the native signed 32-bit integer range")
+
+
+def angular_mode(s, l, m, c, *, tol=2.3e-14, max_degree=512):
+    """Adaptive spherical-basis eigenpair, continued from c=0 for complex c."""
+    _indices(s, l, m)
+    c = complex(c)
+    if not np.isfinite(c) or not 0 < tol < 1:
+        raise ValueError("finite c and 0 < tol < 1 required")
+    j0 = max(abs(s), abs(m))
+    degree = max(l + 12, j0 + math.ceil(2 * abs(c)) + 12)
+    previous = None
+    while degree <= max_degree:
+        js = np.arange(j0, degree + 2, dtype=float)
+        x = np.zeros((len(js), len(js)))
+        diag = np.zeros_like(js)
+        np.divide(-m * s, js * (js + 1), out=diag, where=js != 0)
+        np.fill_diagonal(x, diag)
+        k = js[:-1] + 1
+        off = np.sqrt((k*k-m*m)*(k*k-s*s)/(k*k*(4*k*k-1)))
+        ii = np.arange(len(off))
+        x[ii, ii+1] = x[ii+1, ii] = off
+        xx = (x @ x)[:-1, :-1]
+        x = x[:-1, :-1]
+        base = np.diag(js[:-1]*(js[:-1]+1)-s*(s+1))
+        def matrix(t):
+            z = c*t
+            return base + 2*s*z*x - z*z*xx
+        if c.imag == 0:
+            vals, vecs = np.linalg.eigh(matrix(1).real)
+            value, vector = vals[l-j0], vecs[:, l-j0].astype(complex)
+        else:
+            vector = np.zeros(len(x), dtype=complex)
+            vector[l-j0] = 1
+            for t in np.linspace(0, 1, max(2, math.ceil(4*abs(c))+1))[1:]:
+                vals, vecs = np.linalg.eig(matrix(t))
+                index = np.argmax(abs(vecs.conj().T @ vector))
+                value, vector = vals[index], vecs[:, index]
+        vector /= np.linalg.norm(vector)
+        pivot = np.argmax(abs(vector))
+        vector *= vector[pivot].conjugate()/abs(vector[pivot])
+        tail = np.linalg.norm(vector[-4:])
+        error = math.inf if previous is None else abs(value-previous)/max(1, abs(value))
+        if tail < tol and error < tol:
+            return {"A": complex(value), "lambda": complex(value+c*c-2*m*c),
+                    "coefficients": vector, "lmin": j0, "error": max(tail, error)}
+        previous = value
+        degree += 8
+    raise ConvergenceError(f"angular truncation did not converge by degree {max_degree}")
+
+
+def separation_constant(s, l, m, c, **kwargs):
+    return angular_mode(s, l, m, c, **kwargs)["lambda"]
+
+
+class Library:
+    def __init__(self, backend="cpp", path=None):
+        if backend not in ("cpp", "rust"):
+            raise ValueError("backend must be cpp or rust")
+        if path is None:
+            extension = ".dylib" if sys.platform == "darwin" else ".so"
+            path = pathlib.Path(__file__).resolve().parents[2] / "native" / "build" / (
+                "libjianghan_" + backend + extension)
+        self.backend, self.path = backend, str(path)
+        self.dll = lib = ct.CDLL(self.path)
+        ptr = ct.POINTER(ct.c_double)
+        signatures = {
+            "jh_create": ([ct.c_int]*3 + [ct.c_double]*6 + [ct.c_int], ct.c_void_p),
+            "jh_destroy": ([ct.c_void_p], None),
+            "jh_last_error": ([], ct.c_char_p),
+            "jh_eval": ([ct.c_void_p, ct.c_double, ct.c_int, ptr], ct.c_int),
+            "jh_eval_batch": ([ct.c_void_p, ptr, ct.c_size_t, ct.c_int, ptr], ct.c_int),
+            "jh_amplitudes": ([ct.c_void_p, ct.c_int, ptr], ct.c_int),
+            "jh_diagnostics": ([ct.c_void_p, ptr], ct.c_int),
+            "jh_derivatives": ([ct.c_void_p, ct.c_int, ct.c_double, ct.c_int,
+                                ct.c_int, ptr], ct.c_int),
+            "jh_version": ([], ct.c_char_p),
+            "jh_separation_constant": ([ct.c_int]*3+[ct.c_double]*3+[ptr],ct.c_int),
+            "jh_connections": ([ct.c_void_p,ptr],ct.c_int),
+            "jh_connection_condition": ([ct.c_void_p,ptr],ct.c_int),
+            "jh_boundary_determinant": ([ct.c_void_p]+[ct.c_double]*4+[ptr],ct.c_int),
+        }
+        for name, (args, result) in signatures.items():
+            function = getattr(lib, name)
+            function.argtypes, function.restype = args, result
+
+    @property
+    def version(self):
+        return self.dll.jh_version().decode()
+
+    def check(self, code):
+        if code:
+            message = self.dll.jh_last_error()
+            raise ConvergenceError(message.decode() if message else "native solver error")
+
+    def solve(self, s, l, m, a, omega, **kwargs):
+        return Solution(self, s, l, m, a, omega, **kwargs)
+
+    def separation_constant(self, s, l, m, c, *, tolerance=2.3e-14):
+        _indices(s,l,m)
+        c=complex(c); out=(ct.c_double*2)()
+        self.check(self.dll.jh_separation_constant(s,l,m,c.real,c.imag,tolerance,out))
+        return complex(out[0],out[1])
+
+    def find_mode(self,s,l,m,a,guess,*,second=None,rho_h=0,rho_inf=0,
+                  tolerance=1e-9,maxiter=40,**solver_options):
+        """Complex secant search with native angular and radial initialization."""
+        z0=complex(guess)
+        z1=z0*(1+1e-3)+1e-4j if second is None else complex(second)
+        def objective(z):
+            with self.solve(s,l,m,a,z,**solver_options) as sol:
+                return sol.boundary_determinant(rho_h=rho_h,rho_inf=rho_inf)
+        f0,f1=objective(z0),objective(z1)
+        for iteration in range(1,maxiter+1):
+            if f1==f0:
+                raise ConvergenceError("mode secant iteration stagnated")
+            z2=z1-f1*(z1-z0)/(f1-f0)
+            f2=objective(z2)
+            if abs(z2-z1)<tolerance*max(1,abs(z2)) and abs(f2)<math.sqrt(tolerance):
+                return dict(omega=z2,residual=abs(f2),iterations=iteration)
+            z0,z1,f0,f1=z1,z2,f1,f2
+        raise ConvergenceError("mode search did not converge")
+
+
+def _pointer(array):
+    return array.ctypes.data_as(ct.POINTER(ct.c_double))
+
+
+def _unit(normalization):
+    if normalization not in ("paper", "unit"):
+        raise ValueError("normalization must be paper or unit")
+    return int(normalization == "unit")
+
+
+class Solution:
+    def __init__(self, library, s, l, m, a, omega, *, lambda_=None,
+                 tolerance=1e-13, order=40):
+        self.library, self._handle = library, None
+        _indices(s, l, m)
+        if not isinstance(order,(int,np.integer)) or not -(2**31)<order<2**31:
+            raise ValueError("order must fit a native signed 32-bit integer")
+        self.s, self.l, self.m = s, l, m
+        self.a, self.omega = float(a), complex(omega)
+        self.lambda_ = complex(library.separation_constant(s, l, m, a*omega)
+                               if lambda_ is None else lambda_)
+        self._handle = library.dll.jh_create(
+            s, l, m, a, self.omega.real, self.omega.imag,
+            self.lambda_.real, self.lambda_.imag, tolerance, order)
+        if not self._handle:
+            library.check(1)
+
+    def _alive(self):
+        if self._handle is None:
+            raise RuntimeError("solution has been closed")
+        return self._handle
+
+    def close(self):
+        if getattr(self, "_handle", None) is not None:
+            self.library.dll.jh_destroy(self._handle)
+            self._handle = None
+
+    def __enter__(self):
+        self._alive()
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def __del__(self):
+        self.close()
+
+    def evaluate(self, r, *, normalization="paper"):
+        """Return (Rin, Rin', Rin'', Rup, Rup', Rup'')."""
+        output = (ct.c_double * 12)()
+        self.library.check(self.library.dll.jh_eval(
+            self._alive(), r, _unit(normalization), output))
+        return tuple(complex(output[2*i], output[2*i+1]) for i in range(6))
+
+    def evaluate_batch(self, radii, *, normalization="paper", out=None):
+        """Return a C-contiguous complex128 array of shape (n, 6).
+
+        Providing ``out`` reuses its storage; the returned object is that array.
+        A contiguous float64 input also avoids an input copy.
+        """
+        radii = np.require(radii, dtype=np.float64, requirements=["C","A"])
+        if radii.ndim != 1:
+            raise ValueError("radii must be one-dimensional")
+        if out is None:
+            out = np.empty((len(radii), 6), dtype=np.complex128)
+        if (not isinstance(out, np.ndarray) or out.shape != (len(radii), 6)
+                or out.dtype != np.complex128 or not out.flags.c_contiguous
+                or not out.flags.writeable or not out.flags.aligned):
+            raise ValueError("out must be an aligned writable C-contiguous complex128 (n, 6) array")
+        if np.shares_memory(radii, out):
+            raise ValueError("input and output buffers must not overlap")
+        self.library.check(self.library.dll.jh_eval_batch(
+            self._alive(), _pointer(radii), len(radii), _unit(normalization), _pointer(out)))
+        return out
+
+    def derivatives(self, branch, r, n=2, *, normalization="paper"):
+        if branch not in ("in", "up") or not isinstance(n, int) or not 0<=n<=100:
+            raise ValueError("branch must be in/up and derivative order must be 0...100")
+        out = np.empty(n+1, dtype=np.complex128)
+        self.library.check(self.library.dll.jh_derivatives(
+            self._alive(), int(branch == "up"), r, n, _unit(normalization), _pointer(out)))
+        return out
+
+    def amplitudes(self, *, normalization="paper"):
+        output = np.empty(6, dtype=np.complex128)
+        self.library.check(self.library.dll.jh_amplitudes(
+            self._alive(), _unit(normalization), _pointer(output)))
+        return dict(zip(("Binc", "Bref", "Btrans", "Cinc", "Cref", "Ctrans"), output))
+
+    def diagnostics(self):
+        output = np.empty(6, dtype=np.float64)
+        self.library.check(self.library.dll.jh_diagnostics(self._alive(), _pointer(output)))
+        return dict(zip(("cr_checks", "cr_max_residual", "cr_max_acceptance_ratio",
+                         "taylor_patches", "wkb_patches", "cr_tolerance"), output))
+
+    def connections(self):
+        output=np.empty(4,dtype=np.complex128)
+        self.library.check(self.library.dll.jh_connections(self._alive(),_pointer(output)))
+        return dict(zip(("infinity_in","infinity_out","horizon_in","horizon_out"),output))
+
+    def connection_condition(self):
+        output=np.empty(4,dtype=np.float64)
+        self.library.check(self.library.dll.jh_connection_condition(self._alive(),_pointer(output)))
+        return dict(zip(("infinity_in","infinity_out","horizon_in","horizon_out"),output))
+
+    def boundary_determinant(self,*,rho_h=0,rho_inf=0):
+        rho_h,rho_inf=complex(rho_h),complex(rho_inf)
+        output=(ct.c_double*2)()
+        self.library.check(self.library.dll.jh_boundary_determinant(self._alive(),
+            rho_h.real,rho_h.imag,rho_inf.real,rho_inf.imag,output))
+        return complex(output[0],output[1])
+
+    def wronskian(self, r):
+        ri, di, _, ru, du, _ = self.evaluate(r)
+        kappa = math.sqrt((1-self.a)*(1+self.a))
+        delta = (r-1-kappa)*(r-1+kappa)
+        return delta**(self.s+1)*(ri*du-di*ru)
+
+    def green_function(self, r, rprime):
+        amp = self.amplitudes()
+        w = 2j*self.omega*amp["Binc"]*amp["Ctrans"]
+        if w == 0:
+            raise ConvergenceError("Green function pole")
+        ri = self.evaluate(min(r, rprime))[0]
+        ru = self.evaluate(max(r, rprime))[3]
+        kappa = math.sqrt((1-self.a)*(1+self.a))
+        delta = (rprime-1-kappa)*(rprime-1+kappa)
+        return delta**self.s*ri*ru/w

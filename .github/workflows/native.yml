@@ -1,0 +1,35 @@
+name: Native interfaces
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+jobs:
+  native:
+    runs-on: macos-14
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      JULIA_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.11'
+      - uses: julia-actions/cache@v2
+      - name: Install Python dependency
+        run: python -m pip install numpy
+      - name: Prepare Julia
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
+      - name: Build independent native implementations
+        run: sh native/build_all.sh
+      - name: Native unit tests
+        run: |
+          native/build/test_cpp
+          cargo test --release --offline --manifest-path native/rust/Cargo.toml
+      - name: Python and Julia interoperability
+        run: |
+          python native/test_python.py
+          julia --project=. native/test_julia.jl
