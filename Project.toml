@@ -1,0 +1,21 @@
+name = "JiangHan"
+uuid = "bc243bba-84d8-4aa5-b783-7c732596af19"
+version = "0.1.0"
+
+[deps]
+Arblib = "fb37089c-8514-4489-9461-98f9c8763369"
+DoubleFloats = "497a8b3b-efae-58df-a0af-a86822472b78"
+GenericLinearAlgebra = "14197337-ba66-59df-a3e3-ca00e7dcff7a"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+
+[compat]
+Arblib = "1.6, 1.7"
+DoubleFloats = "1.11.2"
+GenericLinearAlgebra = "0.3, 0.4"
+julia = "1.10"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

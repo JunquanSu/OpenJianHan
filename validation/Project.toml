@@ -1,0 +1,6 @@
+[deps]
+GeneralizedSasakiNakamura = "7d2aac85-6cc1-40c7-a4aa-e1a43f13f131"
+JiangHan = "bc243bba-84d8-4aa5-b783-7c732596af19"
+
+[compat]
+GeneralizedSasakiNakamura = "0.8, 0.9"
