@@ -3,7 +3,7 @@
 This C++17 implementation runs independently of Julia and Rust. It includes
 angular spectral eigenvalues, horizon Frobenius expansions, inverse-power
 expansions at infinity, Taylor analytic continuation, local WKB through order
-12, four-basis matching, scattering amplitudes, radial derivatives through any
+12, four-basis matching, scattering amplitudes, radial Green functions, radial derivatives through any
 requested order up to the interface limit of 100, and modified-boundary
 determinants. Angular linear algebra uses system LAPACK: Accelerate on macOS
 and LAPACK/BLAS on Linux.
@@ -16,8 +16,12 @@ native/build/benchmark_cpp 10 native/testdata/modes.csv
 ```
 
 Run these commands from the repository root. The build requires a C++17
-compiler and the system linear algebra libraries; `CXX` can select another
-compiler. [example.cpp](example.cpp) is a complete standalone example: it
+compiler, Boost multiprecision headers, and the system linear algebra libraries;
+`CXX` can select another compiler. Boost is used as a header-only dependency:
+no Boost shared library, Julia runtime or Python runtime is linked. The build
+searches common system/Homebrew/Anaconda include directories; use
+`BOOST_INCLUDEDIR=/path/to/include sh native/cpp/build.sh` for another location.
+[example.cpp](example.cpp) is a complete standalone example: it
 computes the angular separation constant, owns the solver handle with RAII,
 evaluates three radii in one batch, and prints the CR diagnostics.
 
@@ -25,6 +29,8 @@ The build produces `native/build/libjianghan_cpp.dylib`; the Linux branch
 produces a `.so` library. The tested platform is macOS arm64. Linux requires
 separate validation. See the [public C ABI](../include/jianghan.h) and the
 [Python and Julia bindings](../../bindings).
+The library is linked to a temporary sibling and atomically renamed on success;
+processes that already loaded the previous library keep their existing image.
 
 `jh_create` accepts an explicit separation constant so angular work and radial
 initialization can be timed separately. Standalone C/C++ programs can first
@@ -50,6 +56,8 @@ construction/query workflow. The remaining files separate the numerical layers.
 | [detail/wkb.hpp](detail/wkb.hpp) | Local WKB transport corrections and basis evaluation |
 | [detail/patches.hpp](detail/patches.hpp) | Taylor/WKB patch representation, matching and interval lookup |
 | [detail/radial_solver.hpp](detail/radial_solver.hpp) | Four boundary bases, continuation, matching, normalization and cached queries |
+| [detail/lateral_continuation.hpp](detail/lateral_continuation.hpp) | Wide horizon germs, scaled states and propagation from the appropriate boundary |
+| [detail/wide_lateral_solver.hpp](detail/wide_lateral_solver.hpp) | Complete native multiprecision boundary/matching/query solver for guarded complex-frequency modes |
 | [detail/angular.hpp](detail/angular.hpp) | Angular matrix, real/complex eigenpair selection and adaptive spectral truncation |
 
 The `detail/` headers are private implementation files with translation-unit
@@ -151,11 +159,76 @@ retaining the tail budget
 full expansion. Real-coordinate Horner evaluation and shared phases for both
 physical solutions are also optimized.
 
-This is a Float64 kernel. Zero frequency, extremal Kerr (`|a|=1`), synchronous
+The public ABI uses Float64. Zero frequency, extremal Kerr (`|a|=1`), synchronous
 frequencies, vanishing Frobenius denominators at resonance, overflow, and
 failure to meet convergence or CR requirements produce explicit errors.
-Arbitrary precision and intermediate MST/Tricomi U objects remain available in
-the Julia implementation.
+Intermediate MST/Tricomi U objects and a user-selectable arbitrary-precision
+interface remain available in the Julia implementation.
+
+### Lateral imaginary-frequency limits
+
+For nonzero real and imaginary parts satisfying
+`abs(real(omega)) <= abs(imag(omega))/4` or `abs(omega) < 0.01`, the C++ solver
+automatically retains multiprecision arithmetic throughout the boundary
+recurrences, Taylor continuation, matching and physical transformation. Ordinary
+real-frequency queries retain the existing Float64/WKB/cache path and do not
+perform multiprecision arithmetic. The exact imaginary axis is not covered by
+the lateral-limit guarantee.
+
+The regular horizon germ is evaluated beyond its Frobenius-index turnover;
+a temporarily decreasing coefficient tail before that point must not trigger
+convergence. Infinity seeds balance the complete incoming/outgoing prefactor,
+including the power of radius. Recessive infinity waves start on the negative
+real coordinate ray and propagate inward. Each physical solution is queried
+from its own boundary seed, avoiding unstable reconstruction from a matched
+combination. Complex logarithmic rescaling prevents an intermediate transformed
+solution from underflowing while its physical radial value is representable.
+
+Every requested state, connection coefficient, amplitude or boundary determinant
+is compared component by component with a second computation using more guard
+digits, an infinity seed 5% farther away, and eight additional decimal digits
+in the truncation target. The original independent Float64 CR probes and
+acceptance threshold remain mandatory at all seeds and continuation patches.
+Passing CR/ODE checks alone does not establish the global boundary normalization.
+An unresolved matching coefficient raises an error when that quantity is
+requested; it does not prevent reliable radial states from being queried.
+
+The main validation covers both signs of `real(omega)` at magnitudes
+`1e-3, 1e-6, 1e-8`, both signs of `imag(omega)` through magnitude 30, fixed and
+native-angular separation constants, and radii 3, 5 and 10. Extended magnitude
+100 checks are much more costly and can reject individual matching quantities.
+Nonzero values outside the Float64 range raise explicit overflow/underflow
+errors; a multiprecision internal calculation does not expand the ABI's range.
+Nonzero subnormal values must also pass an actual wide-to-double-to-wide relative
+rounding check at the requested tolerance. Exactly representable subnormals are
+allowed; finite but insufficiently accurate rounded results are rejected.
+The additive `jh_green_function` entry point combines the two physical solutions
+and the Abel Wronskian before narrowing. It can therefore return a representable
+Green value when separate `jh_eval` factors exceed the ABI's range; it uses the
+same independent precision/seed/truncation check as other lateral observables.
+These numerical checks establish the tested cases, not every complex-frequency
+parameter or branch sheet.
+
+Run the dedicated diagnostic from the repository root with Python and NumPy:
+
+```sh
+python validation/cpp_lateral_repair.py --timeout 40
+python validation/cpp_lateral_regression.py
+```
+
+It writes new results to `output/lateral_repair/cpp*`, including library/source
+hashes and comparisons to the independently generated 512-bit horizon reference.
+The previous pure-imaginary diagnostic archive is kept unchanged. Shared
+cross-language validation additionally supplies exactly the same angular
+separation constant to each radial solver.
+
+The second command runs the existing 27-mode Python/C ABI suite for C++ and
+writes separate results under the same directory. Its optional
+`--baseline /path/to/libjianghan_cpp.dylib` argument compares all 24 real-frequency
+modes at 1,000 radii, including every returned derivative, amplitude and CR
+diagnostic. The pre-repair baseline used for this check was built from commit
+`8a50fb0`; the result records both library hashes. It is a numerical regression
+check, not a performance timing claim.
 
 `jh_connection_condition` reports cancellation condition numbers for the four
 matching determinants. A nearly zero reflected amplitude can have a large

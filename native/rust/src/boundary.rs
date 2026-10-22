@@ -3,8 +3,9 @@
 
 use crate::complex::{real, C, EPS, I, O, Z};
 use crate::mode::RadialMode;
+use crate::multiprecision::HorizonGerm;
 use crate::polynomial::{scalar_series, series, State};
-use crate::precision::{phase, DoubleDouble, WideComplex};
+use crate::precision::{log_phase, phase, DoubleDouble, WideComplex};
 
 /// P(x)=exp(sigma*x)(-x)^rho times a polynomial in x or 1/x.
 ///
@@ -16,6 +17,8 @@ pub(crate) struct BoundarySeries {
     infinity: bool,
     outgoing: bool,
     a: Vec<C>,
+    wide: Option<Vec<WideComplex>>,
+    multiprecision: Option<HorizonGerm>,
     rho: C,
     sigma: C,
     pub(crate) radius: f64,
@@ -23,9 +26,59 @@ pub(crate) struct BoundarySeries {
 }
 
 impl BoundarySeries {
+    /// Unused Float64 storage in a solution owned by the MPFR path. Its public
+    /// methods dispatch to GuardedLateral before accessing these entries. NaNs
+    /// make an accidental future use fail closed instead of posing as a basis.
+    pub(crate) fn inactive() -> Self {
+        let unavailable = C::new(f64::NAN, f64::NAN);
+        Self {
+            infinity: false,
+            outgoing: false,
+            a: vec![unavailable],
+            wide: None,
+            multiprecision: None,
+            rho: unavailable,
+            sigma: unavailable,
+            radius: f64::NAN,
+            prefix: [1; 18],
+        }
+    }
+
+    pub(crate) fn logarithmic_prefactor(&self, x: C) -> WideComplex {
+        log_phase(self.sigma, self.rho, Z, x)
+    }
+
+    /// Divide by one fixed complex scale before exponentiation. Derivatives are
+    /// still of the same function, so independent CR sampling remains valid.
+    pub(crate) fn scaled_value(&self, x: C, scale: WideComplex) -> State {
+        let [v, mut d, mut d2] = series(&self.a, if self.infinity { O / x } else { x });
+        if self.infinity {
+            d2 = d2 / x.powu(4) + d * 2. / x.powu(3);
+            d = -d / (x * x);
+        }
+        let f = (self.logarithmic_prefactor(x) - scale).exp();
+        let ld = self.sigma + self.rho / x;
+        [
+            f * v,
+            f * (d + ld * v),
+            f * (d2 + ld * d * 2. + (ld * ld - self.rho / (x * x)) * v),
+        ]
+    }
+
+    pub(crate) fn scaled_scalar(&self, x: C, scale: WideComplex) -> C {
+        (self.logarithmic_prefactor(x) - scale).exp()
+            * scalar_series(&self.a, if self.infinity { O / x } else { x })
+    }
+
     /// Full P basis and x derivatives, including the exponential/power phase.
     pub(crate) fn value(&self, x: C) -> State {
-        let [v, mut d, mut d2] = series(&self.a, if self.infinity { O / x } else { x });
+        if let Some(germ) = &self.multiprecision {
+            return germ.value(x).map(|z| z.narrow());
+        }
+        let [v, mut d, mut d2] = match &self.wide {
+            Some(a) => wide_series(a, x).map(WideComplex::narrow),
+            None => series(&self.a, if self.infinity { O / x } else { x }),
+        };
         if self.infinity {
             d2 = d2 / x.powu(4) + d * 2. / x.powu(3);
             d = -d / (x * x);
@@ -41,15 +94,29 @@ impl BoundarySeries {
 
     /// Value-only evaluation for independent CR sampling; no unused derivatives.
     pub(crate) fn scalar(&self, x: C) -> C {
+        if let Some(germ) = &self.multiprecision {
+            return germ.value(x)[0].narrow();
+        }
+        if let Some(a) = &self.wide {
+            let z = WideComplex::from(x);
+            let value = a.iter().rev().fold(WideComplex::from(Z), |v, c| v * z + *c);
+            return phase(self.sigma, self.rho, Z, x) * value.narrow();
+        }
         phase(self.sigma, self.rho, Z, x)
             * scalar_series(&self.a, if self.infinity { O / x } else { x })
     }
 
     pub(crate) fn physical(&self, p: &RadialMode, x: C) -> State {
+        if let Some(germ) = &self.multiprecision {
+            return p.radial(x, germ.value(x).map(|z| z.narrow()));
+        }
         if self.infinity && x.im == 0. && x.re < 0. {
             return self.physical_infinity(p, x.re, &mut InfinityPhaseContext::new(x.re));
         }
-        let [v, mut d, mut d2] = series(&self.a, if self.infinity { O / x } else { x });
+        let [v, mut d, mut d2] = match &self.wide {
+            Some(a) => wide_series(a, x).map(WideComplex::narrow),
+            None => series(&self.a, if self.infinity { O / x } else { x }),
+        };
         if self.infinity {
             d2 = d2 / x.powu(4) + d * 2. / x.powu(3);
             d = -d / (x * x);
@@ -161,6 +228,148 @@ pub(crate) fn physical_infinity_pair(
     ]
 }
 
+fn wide_series(a: &[WideComplex], x: C) -> [WideComplex; 3] {
+    let zero = WideComplex::from(Z);
+    let mut state = [zero; 3];
+    let z = WideComplex::from(x);
+    let two = WideComplex::from(real(2.));
+    for c in a.iter().rev() {
+        state[2] = state[2] * z + state[1] * two;
+        state[1] = state[1] * z + state[0];
+        state[0] = state[0] * z + *c;
+    }
+    state
+}
+
+/// Construct the unique regular horizon germ directly near the outer edge of
+/// its convergence disc. In the lower half-plane, starting close to x=0 and
+/// propagating outward amplifies the other Frobenius power x^rho. Increasing
+/// the ordinary continuation order cannot repair that initial-value problem.
+///
+/// Double-double recurrence/summation resolves cancellation in the germ. Tail
+/// and summation-condition bounds, consecutive truncations, and independent CR
+/// are separate checks; an unresolved germ is an error, never an ODE-only pass.
+pub(crate) fn horizon_regular_wide(p: &RadialMode, tol: f64) -> Result<BoundarySeries, String> {
+    if p.omega.im.abs() > 40. {
+        return horizon_regular_mpfr(p, tol);
+    }
+    let wide = WideComplex::from;
+    let e = wide(p.epsilon);
+    let k = wide(real(p.kappa));
+    let t = (e - wide(real(p.m as f64 * p.a))) / k;
+    let i = wide(I);
+    let one = wide(O);
+    let b = [
+        wide(real(1. - p.s)) - i * (e + t),
+        (one - i * e * k - i * t) * wide(real(-2.)),
+        -i * e * k * wide(real(2.)),
+    ];
+    let c = [
+        wide(p.lambda) - e * e
+            + i * e * k * wide(real(1. - 2. * p.s))
+            + wide(real(p.s * (p.s + 1.)))
+            + t * (i + t),
+        e * k * wide(real(2.)) * (-i + i * wide(real(p.s)) + e - t),
+    ];
+    let radius: f64 = 0.85;
+    let x = real(-radius);
+    let mut a = vec![one];
+    let mut previous = [Z; 3];
+    // Before n crosses the second Frobenius index, a tiny tail can be only a
+    // temporary trough: later recurrence coefficients may grow enormously.
+    let minimum_order = (2. * (O - p.b[0]).abs()).ceil() as usize + 64;
+    for n in 1..=2048 {
+        let u = wide(real((n - 1) as f64));
+        let mut v = (-u * (u - one) + b[1] * u + c[0]) * a[n - 1];
+        if n >= 2 {
+            v = v + (b[2] * (u - one) + c[1]) * a[n - 2];
+        }
+        let den = wide(real(n as f64)) * (u + b[0]);
+        if den.narrow().abs() == 0. {
+            return Err("resonant regular horizon germ".into());
+        }
+        a.push(-v / den);
+        if !a[n].narrow().finite() {
+            return Err("regular horizon germ coefficients exceed dynamic range".into());
+        }
+        if n < minimum_order || n % 32 != 0 {
+            continue;
+        }
+        let state = wide_series(&a, x).map(WideComplex::narrow);
+        let magnitude = state.iter().map(|z| z.abs()).fold(0., f64::max);
+        let mut power = 1.;
+        let mut bound = 0.;
+        let mut tail = 0.;
+        for (j, coefficient) in a.iter().enumerate() {
+            let term = coefficient.narrow().abs()
+                * power
+                * (1f64)
+                    .max(j as f64 / radius)
+                    .max((j * j.saturating_sub(1)) as f64 / (radius * radius));
+            bound += term;
+            if j + 16 > n {
+                tail += term;
+            }
+            power *= radius;
+        }
+        let difference = (0..3)
+            .map(|j| (state[j] - previous[j]).abs())
+            .fold(0., f64::max);
+        previous = state;
+        if magnitude > 0. && tail < tol * magnitude && difference < tol * magnitude {
+            // A conservative two-word roundoff budget; tail convergence alone
+            // cannot accept catastrophic cancellation of huge coefficients.
+            if 64. * n as f64 * EPS * EPS * bound > tol * magnitude {
+                return Err("regular horizon germ needs more than double-double precision".into());
+            }
+            return Ok(BoundarySeries {
+                infinity: false,
+                outgoing: false,
+                a: a.iter().map(|z| z.narrow()).collect(),
+                wide: Some(a),
+                multiprecision: None,
+                rho: Z,
+                sigma: Z,
+                radius,
+                prefix: [n + 1; 18],
+            });
+        }
+    }
+    Err("regular horizon germ failed to converge at x=-0.85".into())
+}
+
+fn horizon_regular_mpfr(p: &RadialMode, tol: f64) -> Result<BoundarySeries, String> {
+    if !crate::multiprecision::thread_safe_runtime() {
+        return Err("MPFR runtime must provide thread-local state".into());
+    }
+    let radius = 0.85;
+    let order = 2048usize.max((4. * (O - p.b[0]).abs()).ceil() as usize);
+    if order > 8192 {
+        return Err("horizon germ exceeds validated multiprecision order budget".into());
+    }
+    let low = HorizonGerm::new(p, 256, order);
+    let high = HorizonGerm::new(p, 384, order);
+    let a = low.value(real(-radius));
+    let b = high.value(real(-radius));
+    let shorter = crate::multiprecision::series(&high.coefficients[..order - 127], real(-radius));
+    for j in 0..3 {
+        if a[j].sub(&b[j]).div(&b[j]).abs() > tol || shorter[j].sub(&b[j]).div(&b[j]).abs() > tol {
+            return Err("horizon germ did not agree across MPFR precisions and orders".into());
+        }
+    }
+    Ok(BoundarySeries {
+        infinity: false,
+        outgoing: false,
+        a: Vec::new(),
+        wide: None,
+        multiprecision: Some(high),
+        rho: Z,
+        sigma: Z,
+        radius,
+        prefix: [0; 18],
+    })
+}
+
 /// Unit-leading-coefficient Frobenius seed; `out=false` selects horizon ingoing.
 pub(crate) fn horizon(
     p: &RadialMode,
@@ -193,6 +402,8 @@ pub(crate) fn horizon(
         infinity: false,
         outgoing: out,
         a,
+        wide: None,
+        multiprecision: None,
         rho,
         sigma: Z,
         radius: 0.8 * rad,
@@ -292,6 +503,8 @@ pub(crate) fn infinity(p: &RadialMode, out: bool, tol: f64) -> Result<BoundarySe
         infinity: true,
         outgoing: out,
         a,
+        wide: None,
+        multiprecision: None,
         rho,
         sigma,
         radius,

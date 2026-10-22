@@ -5,6 +5,8 @@
 #include "boundary_series.hpp"
 #include "analyticity.hpp"
 #include "patches.hpp"
+#include "lateral_continuation.hpp"
+#include "wide_lateral_solver.hpp"
 
 // Private implementation: these definitions have translation-unit linkage.
 namespace {
@@ -22,23 +24,70 @@ struct RadialSolver {
     std::array<RealPatchIndex, 4> indices;
     std::array<Complex, 4> seed_positions, connections, normalizations;
     std::array<SolutionState, 4> seeds, matched;
+    std::array<Complex, 4> seed_log_scales{};
+    std::array<std::unique_ptr<HorizonGerm>, 2> lateral_horizon;
+    double matching_position = -1;
+    double lateral_seed_factor;
+    std::unique_ptr<WideLateralBase> wide_lateral, wide_lateral_check;
 
     RadialSolver(int s, int l, int m, double a, Complex w, Complex lambda, double tolerance_,
-                 int order_)
+                 int order_, double seed_factor_ = 1.15, double infinity_tolerance = 0)
         : mode(s, l, m, a, w, lambda), tolerance(tolerance_),
-          local_tolerance(std::max(tolerance_ / 100, 10 * machine_epsilon)), order(order_) {
+          local_tolerance(std::max(tolerance_ / 100, 10 * machine_epsilon)), order(order_),
+          lateral_seed_factor(seed_factor_) {
         require_condition(tolerance >= 10 * machine_epsilon && tolerance < 1 &&
                               std::isfinite(tolerance),
                           "invalid Float64 tolerance");
         require_condition(order >= 12 && order <= 200, "order must be 12...200");
+        const double imaginary_frequency = std::abs(mode.omega.imag());
+        const bool guarded_lateral =
+            mode.omega.real() != 0 && mode.omega.imag() != 0 &&
+            (std::abs(mode.omega.real()) <= imaginary_frequency / 4 || std::abs(mode.omega) < .01);
+        if (guarded_lateral) {
+            if (imaginary_frequency <= 20) {
+                wide_lateral =
+                    std::make_unique<WideLateralSolver<256>>(mode, seed_factor_, 0, tolerance);
+                wide_lateral_check = std::make_unique<WideLateralSolver<512>>(
+                    mode, seed_factor_ * 1.05, 8, tolerance);
+            } else if (imaginary_frequency <= 40) {
+                wide_lateral =
+                    std::make_unique<WideLateralSolver<512>>(mode, seed_factor_, 0, tolerance);
+                wide_lateral_check = std::make_unique<WideLateralSolver<1024>>(
+                    mode, seed_factor_ * 1.05, 8, tolerance);
+            } else {
+                wide_lateral =
+                    std::make_unique<WideLateralSolver<1024>>(mode, seed_factor_, 0, tolerance);
+                wide_lateral_check = std::make_unique<WideLateralSolver<1536>>(
+                    mode, seed_factor_ * 1.05, 8, tolerance);
+            }
+            for (auto *wide : {wide_lateral.get(), wide_lateral_check.get()}) {
+                cr_checks += wide->cr_checks;
+                taylor_patches += wide->patches;
+                max_cr_residual = std::max(max_cr_residual, wide->max_cr_residual);
+                max_cr_acceptance_ratio = std::max(max_cr_acceptance_ratio, wide->max_cr_ratio);
+            }
+            return;
+        }
         normalizations = mode.normalization_factors();
-        boundary_series = {make_horizon_series(mode, false, order, local_tolerance),
-                           make_horizon_series(mode, true, order, local_tolerance),
-                           make_infinity_series(mode, false, local_tolerance),
-                           make_infinity_series(mode, true, local_tolerance)};
+        boundary_series = {
+            make_horizon_series(mode, false, order, local_tolerance),
+            make_horizon_series(mode, true, order, local_tolerance),
+            make_infinity_series(mode, false,
+                                 infinity_tolerance > 0 ? infinity_tolerance : local_tolerance),
+            make_infinity_series(mode, true,
+                                 infinity_tolerance > 0 ? infinity_tolerance : local_tolerance)};
+        if (mode.omega.imag() != 0) {
+            matching_position = -.8;
+            lateral_horizon[0] = std::make_unique<HorizonGerm>(mode, false, tolerance);
+            lateral_horizon[1] = std::make_unique<HorizonGerm>(mode, true, tolerance);
+        }
         // Start each basis inside its checked local domain, then propagate to
         // the common point x=-1. Complex infinity seeds use an oscillatory ray.
         for (int j = 0; j < 4; ++j) {
+            if (mode.omega.imag() != 0) {
+                initialize_lateral_basis(j);
+                continue;
+            }
             Complex x = -boundary_series[j].radius;
             if (j > 1 && mode.omega.imag() != 0) {
                 double angle = std::atan2(mode.omega.imag(), std::abs(mode.omega.real()));
@@ -69,7 +118,7 @@ struct RadialSolver {
         }
         // Use analytic Wronskian constants for matching. The minus signs below
         // follow d(log(-x))/dx = 1/x; see docs/numerical_conventions.md.
-        Complex x = -1.,
+        Complex x = matching_position,
                 factor = std::exp(
                     2. * I * mode.kappa * mode.epsilon * x +
                     (double(mode.s + 1) - I * mode.tau + I * mode.epsilon) * std::log(1. - x) +
@@ -85,6 +134,12 @@ struct RadialSolver {
         for (Complex c : connections) {
             require_condition(is_finite_complex(c), "nonfinite connection coefficients");
         }
+        if (mode.omega.imag() != 0) {
+            // Complex-frequency queries follow their own stable boundary route.
+            // An outward cache extrapolated from the matching point can turn a
+            // tiny growing-mode admixture into the entire recessive solution.
+            return;
+        }
         // Direct caches for Rin and Rup cross the overlap. At low frequency,
         // recombining nearly cancelling boundary bases would lose accuracy.
         continue_path(-1., matched[0],
@@ -96,6 +151,112 @@ struct RadialSolver {
         for (int j = 0; j < 4; ++j) {
             indices[j].build(paths[j]);
         }
+    }
+
+    template <size_t N>
+    std::array<Complex, N> checked_wide_result(std::array<Complex, N> primary,
+                                               std::array<Complex, N> verification,
+                                               const char *message) const {
+        for (size_t i = 0; i < N; ++i) {
+            double scale =
+                std::max({std::abs(primary[i].real()), std::abs(primary[i].imag()),
+                          std::abs(verification[i].real()), std::abs(verification[i].imag())});
+            if (scale == 0) {
+                continue;
+            }
+            // Scale before differencing: subnormal values and complex values
+            // whose modulus exceeds DBL_MAX still need a relative comparison.
+            Complex left = primary[i] / scale, right = verification[i] / scale;
+            require_condition(std::abs(left - right) <=
+                                  tolerance * std::max(std::abs(left), std::abs(right)),
+                              message);
+        }
+        return primary;
+    }
+
+    std::array<Complex, 4> connection_coefficients() const {
+        if (!wide_lateral) {
+            return connections;
+        }
+        return checked_wide_result(wide_lateral->connections(), wide_lateral_check->connections(),
+                                   "lateral connection coefficient unresolved under independent "
+                                   "precision/seed/truncation check");
+    }
+
+    void initialize_lateral_basis(int branch) {
+        Complex start;
+        ScaledState initial;
+        AnalyticityCheck cr{};
+        if (branch < 2) {
+            start = branch == 0 && mode.omega.imag() > 0 ? -.5 : matching_position;
+            initial = {lateral_horizon[branch]->value(start), 0.};
+            cr = check_cauchy_riemann(
+                [&](Complex z) {
+                    return lateral_horizon[branch]->value(z, false)[0];
+                },
+                start, initial.value[1], .05);
+            require_condition(cr.pass, "wide horizon germ failed Cauchy-Riemann check");
+        } else {
+            start = -lateral_seed_factor * boundary_series[branch].radius;
+            bool recessive = branch == 3 ? mode.omega.imag() > 0 : mode.omega.imag() < 0;
+            if (!recessive) {
+                double angle = std::atan2(mode.omega.imag(), std::abs(mode.omega.real()));
+                start *= std::exp(-I * (mode.omega.real() < 0 ? -1. : 1.) * angle);
+                if (std::abs(mode.omega.real()) <= std::abs(mode.omega.imag())) {
+                    start = balanced_infinity_position(mode, start);
+                    require_condition(std::abs(start) >= boundary_series[branch].radius,
+                                      "balanced seed lies outside asymptotic validity");
+                }
+            }
+            initial = scaled_infinity_seed(boundary_series[branch], start, &cr);
+        }
+        record_analyticity_check(cr);
+        seed_positions[branch] = start;
+        seeds[branch] = initial.value;
+        seed_log_scales[branch] = initial.log_scale;
+        std::vector<AnalyticityCheck> reports;
+        auto end = branch < 2 ? ScaledState{lateral_horizon[branch]->value(matching_position), 0.}
+                              : continue_scaled_taylor(mode, start, initial, matching_position,
+                                                       order, local_tolerance, &reports);
+        for (auto report : reports) {
+            record_analyticity_check(report);
+            ++taylor_patches;
+        }
+        Complex factor = std::exp(end.log_scale);
+        for (int component = 0; component < 3; ++component) {
+            matched[branch][component] = factor * end.value[component];
+            require_condition(is_finite_complex(matched[branch][component]),
+                              "complex matching state exceeds Float64 range");
+        }
+    }
+
+    SolutionState evaluate_lateral(int branch, double r, bool unit) const {
+        require_condition(std::isfinite(r) && r > mode.r_plus,
+                          "r must be finite and outside horizon");
+        double x = (mode.r_plus - r) / (2 * mode.kappa);
+        int basis = branch ? 3 : 0;
+        ScaledState state;
+        SolutionState result;
+        if (branch == 0 && x >= seed_positions[0].real()) {
+            state = {lateral_horizon[0]->value(x), 0.};
+            result = scaled_to_physical(mode, x, state);
+        } else if (branch == 1 && -x >= boundary_series[3].radius) {
+            result = boundary_series[3].physical_infinity(mode, x);
+        } else {
+            state = {seeds[basis], seed_log_scales[basis]};
+            state = continue_scaled_taylor(mode, seed_positions[basis], state, x, order,
+                                           local_tolerance);
+            result = scaled_to_physical(mode, x, state);
+        }
+        if (unit) {
+            for (auto &value : result) {
+                value /= normalizations[basis];
+            }
+        }
+        for (Complex value : result) {
+            require_condition(is_finite_complex(value), "nonfinite lateral radial output");
+        }
+        return result;
     }
 
     void record_analyticity_check(AnalyticityCheck cr) {
@@ -297,6 +458,15 @@ struct RadialSolver {
     }
 
     SolutionState evaluate_physical(int branch, double r, bool unit) const {
+        if (wide_lateral) {
+            return checked_wide_result(wide_lateral->evaluate(branch, r, unit),
+                                       wide_lateral_check->evaluate(branch, r, unit),
+                                       "lateral radial state unresolved under independent "
+                                       "precision/seed/truncation check");
+        }
+        if (mode.omega.imag() != 0) {
+            return evaluate_lateral(branch, r, unit);
+        }
         // Prefer a direct cached solution. If matching terms cancel strongly,
         // continue the desired basis itself instead of trusting the subtraction.
         require_condition(std::isfinite(r) && r > mode.r_plus,
@@ -341,6 +511,12 @@ struct RadialSolver {
     }
 
     std::array<SolutionState, 2> evaluate(double r, bool unit) const {
+        if (wide_lateral) {
+            return {evaluate_physical(0, r, unit), evaluate_physical(1, r, unit)};
+        }
+        if (mode.omega.imag() != 0) {
+            return {evaluate_lateral(0, r, unit), evaluate_lateral(1, r, unit)};
+        }
         // Joint six-output query: share physical phases and transformations
         // between Rin and Rup while retaining the scalar query's acceptance rules.
         require_condition(std::isfinite(r) && r > mode.r_plus,
@@ -419,6 +595,12 @@ struct RadialSolver {
     }
 
     std::array<Complex, 6> scattering_amplitudes(bool unit) const {
+        if (wide_lateral) {
+            return checked_wide_result(wide_lateral->amplitudes(unit),
+                                       wide_lateral_check->amplitudes(unit),
+                                       "lateral scattering amplitude unresolved under independent "
+                                       "precision/seed/truncation check");
+        }
         std::array<Complex, 6> a{connections[0] * normalizations[2],
                                  connections[1] * normalizations[3],
                                  normalizations[0],
@@ -433,6 +615,33 @@ struct RadialSolver {
             a[2] = a[5] = 1.;
         }
         return a;
+    }
+
+    Complex green_function(double r, double source_radius) const {
+        require_condition(std::isfinite(r) && std::isfinite(source_radius) && r > mode.r_plus &&
+                              source_radius > mode.r_plus,
+                          "Green radii must be finite and outside horizon");
+        if (wide_lateral) {
+            return checked_wide_result(
+                std::array<Complex, 1>{wide_lateral->green_function(r, source_radius)},
+                std::array<Complex, 1>{wide_lateral_check->green_function(r, source_radius)},
+                "lateral Green function unresolved under independent precision/seed/truncation "
+                "check")[0];
+        }
+        Complex inward = evaluate_physical(0, std::min(r, source_radius), false)[0],
+                upward = evaluate_physical(1, std::max(r, source_radius), false)[0];
+        double delta = (source_radius - 1 - mode.kappa) * (source_radius - 1 + mode.kappa);
+        // Only the new combined observable needs this small guarded product;
+        // the real-frequency initialization/evaluation hot paths are unchanged.
+        using W = HorizonGerm::Wide;
+        auto wide = [](Complex z) {
+            return W(z.real(), z.imag());
+        };
+        W denominator = wide(2. * I * mode.omega) * wide(connections[0]) * wide(normalizations[2]) *
+                        wide(normalizations[3]);
+        require_condition(denominator != 0, "Green function pole");
+        W result = pow(W(delta), mode.s) * wide(inward) * wide(upward) / denominator;
+        return checked_lateral_output(result, tolerance);
     }
 };
 

@@ -11,19 +11,27 @@ The native kernels provide angular separation constants, horizon Frobenius
 series, inverse-power series at infinity, ordinary-point Taylor continuation,
 high-frequency WKB, four-basis matching, scattering amplitudes, radial
 derivatives at requested orders, connection coefficients and determinants for
-modified boundary conditions. The Python and Julia interfaces combine these
-operations to provide Green functions and complex-secant QNM searches. The
+modified boundary conditions and Green functions. The Python and Julia
+interfaces also provide complex-secant QNM searches. The
 higher-derivative interface enforces a maximum order and rejects requests beyond
 that limit.
 
-The native kernels use Float64. The Julia package retains BigFloat,
+The public native inputs and outputs use Float64. Ordinary frequencies retain
+the original Float64 path; near the imaginary axis and at complex low
+frequencies, independent C++ Boost.Multiprecision and Rust MPFR paths compare
+precision/truncation settings before returning each requested component.
+Automatic protection requires nonzero real and imaginary frequency coordinates
+and either `abs(real(omega)) <= abs(imag(omega))/4` or `abs(omega)<0.01`.
+Exact imaginary-axis values are outside the tested two-bank guarantee.
+The Julia package retains user-selected BigFloat,
 MST/Tricomi U low-frequency expansions, full angular eigenfunctions and their
 derivatives, and research APIs for local expansions. Native low-frequency
 initialization uses validated far-region inverse-power series continued inward,
 an alternative algorithm for the same boundary-value problem. Arbitrary-precision
-Arb/MST has not been ported. Complex low frequencies, spins approaching
-extremality and very small reflected amplitudes should be checked independently
-with Julia's high-precision path. Accuracy in one tested case does not establish
+Arb/MST has not been ported. The [bank repair report](lateral_repair.md) records
+the independent Julia/native comparisons, including small reflected amplitudes
+at `abs(imag(omega))=100`. Spins approaching extremality and parameters outside
+that recorded grid still need independent validation. Accuracy in one tested case does not establish
 the same relative accuracy throughout the parameter domain. Python's
 `angular_mode` also provides a NumPy angular-eigenvector reference;
 `Library.separation_constant` and the default `Library.solve` use the native
@@ -39,7 +47,7 @@ performs CR checks without changing the shared handle's construction statistics.
 
 ## Build and run
 
-Requirements are a C++17 compiler, Rust/Cargo and system LAPACK. The Python
+Requirements are a C++17 compiler, Boost headers, Rust/Cargo, MPFR and system LAPACK. The Python
 interface requires NumPy; run the Julia interface in this project's environment.
 The validated platform is macOS arm64. The scripts include Linux build branches,
 but Linux validation has not been completed.
@@ -61,6 +69,21 @@ Rust uses no third-party crates and builds offline. If Cargo is absent from
 PATH, the script tries `tmp/rust-toolchain/cargo/bin/cargo` in this workspace.
 That local toolchain is not part of the source distribution; install a Rust
 toolchain before building on a new machine.
+
+Boost.Multiprecision is header-only; `BOOST_INCLUDEDIR` selects a nonstandard
+header installation. The Rust kernel links MPFR and its GMP dependency;
+`JH_MPFR_DIR` selects an installation. The build script also checks system and
+Julia-bundled locations. See the [C++](../native/cpp/README.md) and
+[Rust](../native/rust/README.md) build guides for the exact search order and
+runtime-library paths. These guarded calls are substantially slower than the
+ordinary real-frequency benchmarks; precision checks are not optional.
+
+The additive `jh_green_function` symbol combines wide internal states and the
+Wronskian before converting the final Green value to Float64. A finite Green
+function can therefore succeed when a raw radial state exceeds Float64 range.
+Both wrappers detect this symbol; older libraries retain the previous wrapper
+fallback. Raw overflow, underflow and insufficient final relative precision
+raise errors rather than silently returning infinity or zero.
 
 Set `JH_PYTHON_BIN` and `JH_JULIA_BIN` to select interpreters, and `JH_SAMPLES` to
 set the benchmark repeat count (default 15; the separate direct Rust driver

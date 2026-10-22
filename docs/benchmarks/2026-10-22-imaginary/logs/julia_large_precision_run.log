@@ -1,0 +1,4 @@
+julia_large_precision_001: omega=+0+30i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_large_precision_002: omega=+0-30i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_large_precision_003: omega=+0+100i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_large_precision_004: omega=+0-100i asymptotic, bits=192: returned_checks_pass at radial_evaluation

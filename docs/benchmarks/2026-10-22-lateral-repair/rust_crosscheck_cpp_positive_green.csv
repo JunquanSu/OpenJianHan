@@ -1,0 +1,4 @@
+omega_re,omega_im,lambda_source,lambda_re,lambda_im,quantity,r,component,re,im,status,error
+1e-08,100.0,fixed,4.0,0.0,green,3.0,1,-0.0005270913725493589,7.815214617855249e-07,ok,
+1e-08,100.0,fixed,4.0,0.0,green,5.0,1,-0.00019647419551867168,1.0860160033646961e-07,ok,
+1e-08,100.0,fixed,4.0,0.0,green,10.0,1,-4.982572784914988e-05,6.973473226949837e-09,ok,

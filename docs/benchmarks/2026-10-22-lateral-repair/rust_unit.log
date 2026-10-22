@@ -1,0 +1,55 @@
+   Compiling jianghan-rust v0.1.0 (/Users/apple/Desktop/Project2/Jian_Han_julia/native/rust)
+warning: function `horizon_regular_wide` is never used
+   --> src/boundary.rs:252:15
+    |
+252 | pub(crate) fn horizon_regular_wide(p: &RadialMode, tol: f64) -> Result<BoundarySeries, String> {
+    |               ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: function `horizon_regular_mpfr` is never used
+   --> src/boundary.rs:341:4
+    |
+341 | fn horizon_regular_mpfr(p: &RadialMode, tol: f64) -> Result<BoundarySeries, String> {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: `jianghan-rust` (lib) generated 2 warnings
+warning: `jianghan-rust` (lib test) generated 2 warnings (2 duplicates)
+    Finished `release` profile [optimized] target(s) in 4.33s
+     Running unittests src/lib.rs (native/rust/target/release/deps/jianghan_rust-025a1c9c86f8f156)
+
+running 19 tests
+test tests::cr_rejects_nonholomorphic ... ok
+test tests::complex_arithmetic ... ok
+test tests::guarded_logarithms ... ok
+test tests::guarded_phase_against_bigfloat ... ok
+test tests::independent_batched_cr ... ok
+test tests::large_lateral_connections_against_two_complex_matches ... ignored, large-frequency MPFR regression; run explicitly when changing lateral matching
+test tests::large_lateral_green_survives_raw_state_overflow ... ignored, large-frequency MPFR regression; run explicitly when changing lateral queries
+test tests::invalid_inputs ... ok
+test tests::lateral_dispatch_preserves_real_fast_path ... ok
+test tests::banded_angular_known_and_near_zero_eigenvalues ... ok
+test lateral_mp::output_tests::narrowing_rejects_lost_subnormal_precision ... ok
+test tests::green_function_source_jump ... ok
+test tests::mpfr_owned_complex_and_extended_range ... ok
+test solver::index_tests::mixed_discs_match_linear_search_at_edges_and_tangencies ... ok
+test tests::wkb_scalar_matches_differentiated_value ... ok
+test tests::published_fixture ... ok
+test tests::ordinary_complex_near_extremal_frobenius_regression ... ok
+test tests::lower_lateral_horizon_against_independent_512bit_germ ... ok
+test tests::upper_lateral_recessive_query_against_scaled_inward_reference ... ok
+
+test result: ok. 17 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running unittests src/benchmark.rs (native/rust/target/release/deps/jianghan_rust_benchmark-0453c89bb0983d4c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests jianghan_rust
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

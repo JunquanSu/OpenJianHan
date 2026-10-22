@@ -1,0 +1,9 @@
+Precompiling JiangHan...
+   1310.7 ms  ✓ JiangHan
+  1 dependency successfully precompiled in 2 seconds. 37 already precompiled.
+Test Summary:                                     | Pass  Total  Time
+Angular ordinary path and explicit error controls |   57     57  2.5s
+Test Summary:                           | Pass  Total  Time
+Exact angular zeros and mixed tolerance |    2      2  0.1s
+Test Summary:                                  | Pass  Total  Time
+Supplied angular sheet and phase are preserved |    3      3  0.2s

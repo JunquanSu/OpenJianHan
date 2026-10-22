@@ -1,0 +1,13 @@
+Test Summary:                                     | Pass  Total  Time
+Angular ordinary path and explicit error controls |   57     57  2.3s
+Test Summary:                                  | Pass  Total  Time
+Supplied angular sheet and phase are preserved |    3      3  0.2s
+Checking angular lateral point c=-1.0e-6 - 100.0im
+Checking angular lateral point c=1.0e-6 - 100.0im
+Checking angular lateral point c=-1.0e-6 + 100.0im
+Checking angular lateral point c=1.0e-6 + 100.0im
+Precompiling JiangHan...
+   1050.2 ms  ✓ JiangHan
+  1 dependency successfully precompiled in 1 seconds. 37 already precompiled.
+Test Summary:                                    | Pass  Total     Time
+Large imaginary parameters on both lateral sides |  112    112  7m43.0s

@@ -1,0 +1,26 @@
+test_all_modes (__main__.NativeTests.test_all_modes) ... 
+  test_all_modes (__main__.NativeTests.test_all_modes) (backend='rust', mode='23') ... ERROR
+test_angular (__main__.NativeTests.test_angular) ... ok
+test_green_and_modes (__main__.NativeTests.test_green_and_modes) ... ok
+test_lifetime_and_errors (__main__.NativeTests.test_lifetime_and_errors) ... ok
+
+======================================================================
+ERROR: test_all_modes (__main__.NativeTests.test_all_modes) (backend='rust', mode='23')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/apple/Desktop/Project2/Jian_Han_julia/native/test_python.py", line 66, in test_all_modes
+    with lib.solve(s, l, m, a, omega, lambda_=lam) as sol:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Desktop/Project2/Jian_Han_julia/bindings/python/jianghan.py", line 231, in solve
+    return Solution(self, s, l, m, a, omega, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/apple/Desktop/Project2/Jian_Han_julia/bindings/python/jianghan.py", line 324, in __init__
+    library.check(1)
+  File "/Users/apple/Desktop/Project2/Jian_Han_julia/bindings/python/jianghan.py", line 223, in check
+    raise ConvergenceError(message.decode() if message else "native solver error")
+jianghan.ConvergenceError: regular horizon germ needs more than double-double precision
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.744s
+
+FAILED (errors=1)

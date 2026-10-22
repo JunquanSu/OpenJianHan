@@ -115,6 +115,16 @@ struct LowFrequencySeries{T <: AbstractFloat}
     weight_norm::Complex{T}
 end
 
+# Both log(z) and log(-z) occur in the outgoing normalization. Their principal
+# branches and Tricomi U must be sampled on the same lateral bank. Shrinking
+# the CR disc preserves that branch; moving the seed farther away does not.
+function boundary_neighborhood(q::LowFrequencySeries, x)
+    z = 2im * q.mode.epsilon * q.mode.kappa * (1 - x)
+    dz = -2im * q.mode.epsilon * q.mode.kappa
+    distance = abs(imag(z)) / abs(dz)
+    min(abs(x), abs(1 - x), distance) / 2
+end
+
 function LowFrequencySeries(p::TeukolskyMode{T}, branch, cf::MSTCoefficients{T}, bits) where {T}
     weights = copy(cf.values)
     ν = cf.nu
@@ -138,11 +148,17 @@ Confluent hypergeometric expansion (108), evaluated with Arb special functions.
 MST coefficients and the special-function sum use the requested BigFloat
 precision even when the eventual radial solution stores Float64 values.
 """
-function low_frequency_series(p::TeukolskyMode, branch::Symbol = :out; bits = 192, N = 40)
+function low_frequency_series(
+    p::TeukolskyMode,
+    branch::Symbol = :out;
+    bits = 192,
+    N = 40,
+    cf_tol = nothing,
+)
     branch in (:in, :out) || throw(ArgumentError("branch must be :in or :out"))
     bits >= 80 ||
         throw(ArgumentError("at least 80 bits required for the low-frequency expansion"))
-    setprecision(BigFloat, bits) do
+    with_bigfloat_precision(bits) do
         bp = TeukolskyMode(
             p.s,
             p.l,
@@ -151,14 +167,20 @@ function low_frequency_series(p::TeukolskyMode, branch::Symbol = :out; bits = 19
             Complex{BigFloat}(p.omega);
             lambda = Complex{BigFloat}(p.lambda),
         )
-        cf = mst_coefficients(bp; N = N, depth = max(128, 2N + 16), tol = big"1e-40")
+        tolerance = isnothing(cf_tol) ? big"1e-40" : BigFloat(cf_tol)
+        cf = mst_coefficients(
+            bp;
+            N = N,
+            depth = max(128, 2N + 16),
+            tol = max(tolerance, 1000eps(BigFloat)),
+        )
         LowFrequencySeries(bp, branch, cf, bits)
     end
 end
 
-function low_frequency_pair(p; bits = 192, N = 40)
-    incoming = low_frequency_series(p, :in; bits, N)
-    outgoing = setprecision(BigFloat, bits) do
+function low_frequency_pair(p; bits = 192, N = 40, cf_tol = nothing)
+    incoming = low_frequency_series(p, :in; bits, N, cf_tol)
+    outgoing = with_bigfloat_precision(bits) do
         LowFrequencySeries(incoming.mode, :out, incoming.mst, bits)
     end
     (incoming, outgoing)
@@ -194,7 +216,7 @@ function low_frequency_value(
     ::Val{derivatives};
     adaptive = true,
 ) where {derivatives}
-    setprecision(BigFloat, q.bits) do
+    with_bigfloat_precision(q.bits) do
         p = q.mode
         x = Complex{BigFloat}(x)
         ν = q.mst.nu

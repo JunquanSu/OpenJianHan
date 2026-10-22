@@ -1,0 +1,40 @@
+{
+  "stage_records": 112,
+  "timeouts": 0,
+  "radii": [
+    3,
+    5,
+    10
+  ],
+  "numpy_version": "2.3.5",
+  "backends": {
+    "cpp": {
+      "version": "JiangHan C++ 0.2; independent Float64 Frobenius/asymptotic/Taylor/WKB; mandatory CR; native spectral angular LAPACK",
+      "angular_passes": 16,
+      "explicit_init_passes": 16,
+      "full_init_passes": 16,
+      "query_points": 96,
+      "finite_queries": 96,
+      "max_ode_residual": 5.557312170682509e-13,
+      "max_cr_ratio": 0.5968650364413949
+    },
+    "rust": {
+      "version": "JiangHan Rust 0.1.0; independent angular/Frobenius/asymptotic/Taylor/WKB; mandatory CR",
+      "angular_passes": 16,
+      "explicit_init_passes": 16,
+      "full_init_passes": 16,
+      "query_points": 96,
+      "finite_queries": 96,
+      "max_ode_residual": 1.9637554300186928e-13,
+      "max_cr_ratio": 0.9758338159659596
+    }
+  },
+  "cross_comparison_maxima": {
+    "cpp_lambda_relative": 4.440889225441425e-15,
+    "rust_lambda_relative": 4.440889304850712e-15,
+    "cross_kernel_component_relative": 3.3272805694143357,
+    "cross_kernel_vector_relative": 1.0311736690663729,
+    "cpp_full_vs_explicit": 92.31166103858996,
+    "rust_full_vs_explicit": 6.455671383743078e+25
+  }
+}

@@ -1,0 +1,89 @@
+Radial branch audit — 2026-10-22
+Scope: read-only audit of production Julia/C++/Rust; only validation/radial_branch_probe.jl and radial_audit* outputs were written.
+
+Reproduce the independent boundary probe
+JULIA_DEPOT_PATH=/private/tmp/jh-julia-depot:/Users/apple/.julia /Users/apple/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/bin/julia --project=. validation/radial_branch_probe.jl
+
+1. Infinity ray differs exactly at Re(omega)=0
+src/solver.jl:345-350 uses sign(real(omega)); both Julia signed zeros give sign=0, so x_start stays on the negative real axis. C++ native/cpp/detail/radial_solver.hpp:44-45 uses real<0 ? -1 : +1, selecting the right lateral limit at either signed zero. Rust native/rust/src/solver.rs:153-154 uses f64::signum: +0 -> +1 and -0 -> -1. Native exact-axis output therefore implicitly chooses a side; Julia exact-axis asymptotic initialization chooses neither oscillatory ray.
+For omega=-i*sigma, the right/left lateral rays tend to x=-i*R / +i*R. They satisfy Re(i*omega*x)=0, so neither wave overwhelms the other exponentially at the seed. On negative real x, outgoing R grows exponentially and incoming R decays.
+
+2. Low-frequency Tricomi branch and signed-zero mismatch are separately observable
+src/low_frequency.jl:201-230 defines z=4i*kappa*omega*(1-x), incoming U(...,z), outgoing U(...,-z), and outgoing normalization exp[a0(log(z)-log(-z))], a0=nu+1+s-i*epsilon.
+At omega=-i*sigma and real x<0: z>0, hence outgoing U argument -z lies on its principal negative-real branch cut. At +i*sigma the incoming U argument instead lies on the cut. The principal U cut is (-infinity,0], per NIST DLMF 13.2(i): https://dlmf.nist.gov/13.2#i .
+The independent smoke reproduction fixes exactly lambda=3.999999999999877 + 4.666666666666647e-6 i, a=.7, s=-2,l=m=2, sigma=1e-6, x_seed=-4.20084025208403e6.
+  omega=complex(+0.0,-1e-6): outgoing CR ratio 82409.27298, derivative mismatch 1.2566354e-5, FAIL.
+  omega=complex(-0.0,-1e-6): outgoing CR ratio .16514356, derivative mismatch 2.5182e-11, PASS.
+  Both: nu=2.0000000000020394 + 9.3391e-19 i, CF equation residual 1.4913e-51.
+At imaginary x displacement 1e-12*|x_seed|, the +0 center divided by an off-axis limit has phase approximately +1.2566358e-5. This agrees with exp(-2*pi*i*a0), not the much smaller actual two-sided difference. Julia log(-z) preserves signed zero; the Acb special-function call does not carry that side bit. Thus the exact-cut U value and its outgoing normalization can be taken on inconsistent sides. This is a representation/normalization defect, not evidence of an angular eigenvalue jump or MST root failure.
+The off-axis functions still have a genuine cut. A central x-direction/imaginary-direction CR stencil crossing that cut is not a test on one analytic neighborhood. A tiny cut may be below finite precision and pass, so neither universal failure nor universal success is justified. The initial ratio for fixed lambda=4, omega=-1e-4i is 18.2058 (outgoing fails); at omega=+1e-4i the incoming ratio is 3.1424e7 while outgoing passes.
+Moving a negative-axis outgoing seed farther out cannot repair an exact-center phase convention mismatch. Parent smoke failure at x=-2.7829462970481485e8 corresponds to transformed P exponential exponent 4*kappa*sigma*|x|=794.968, beyond Float64 exp range. The ultimate “CR stencil cannot resolve” exception follows repeated outward retries; it is not the first failure mechanism.
+
+3. Pure-negative-imaginary dominant infinity seeds do not define a reliable global outgoing state
+On this axis, R_up ~ r^(-2s-1+2sigma) exp(+sigma*r), while R_infinity_in ~ r^(-1-2sigma) exp(-sigma*r). Adding any finite amount of the recessive solution to the dominant one leaves its inverse-power asymptotic series unchanged to all algebraic orders. Its missing Stokes/lateral information cannot be certified by a smaller asymptotic ODE residual.
+An initial relative contamination can be amplified inward by the leading estimate
+  exp[2*sigma*(r_seed-r)] * (r/r_seed)^(2s-4sigma).
+This is a conditioning estimate, not a rigorous error bound at small r. The exponential-only factors extracted from the parent precision runs are:
+  sigma=.001: r_seed=11693.02 / 28404.10 (Float64/192bit), factors at r=5 = 1.419e10 / 4.647e24.
+  sigma=.1: r_seed=136.203 / 302.006, factors at r=5 = 2.490e11 / 6.275e25.
+Including leading powers gives approximately 4.38e23 / 5.01e39 and 5.14e17 / 4.31e33 respectively. Parent BigFloat tolerance was 1e-28 (local target1e-30), so moving the seed farther out can offset the higher arithmetic precision. Neither exact-axis result should automatically be called a reference. On the positive imaginary axis outgoing is recessive at infinity and this inward propagation is stable; correctness of Rup there does not validate the auxiliary incoming infinity basis.
+
+4. Horizon Frobenius resonance is a different failure class
+rho_out=s+i*(epsilon+tau); Hin denominator n*(n-rho_out), Hout denominator n*(n+rho_out). Integer nonzero rho_out can make one implemented recurrence singular. At rho_out=0 both Frobenius recipes become the same solution and the matching denominator Wh=-rho_out vanishes, even though each local recurrence may finish.
+Independent checks at a=0,s=-2,l=m=2,lambda=4:
+  omega=-.25i: rho_out=-1; Hout fails at n=1.
+  omega=-.5i: rho_out=0; both local recurrences pass but the two bases coincide.
+  omega=-.75i: rho_out=+1; Hin fails at n=1.
+  omega=+.25i: rho_out=-3; Hout fails at n=3.
+This is not “all pure imaginary frequencies are unsupported”; for nonzero ma the pure imaginary axis is generally away from these resonances. A removable exceptional resonance would require a dedicated limiting/logarithmic construction, which is absent. The current synchronous-frequency check epsilon+tau=0 does not catch rho_out=0 for s!=0.
+
+5. MST nu checks and limits
+src/low_frequency.jl:68 starts Newton independently at l-.4*epsilon^2 with a small positive imaginary displacement if the start is real. The residual and doubled continued-fraction depth establish a minimal-solution root locally. They do not track a chosen nu branch across a path in omega. Roots related by nu -> -nu-1 and integer reindexing can represent the same full MST solution, so a nu label jump alone is not a physical radial branch cut. The signed-zero failure above has identical nu and a tiny CF residual, excluding nu root failure as its immediate cause.
+
+6. Recommended cut test and interpretation
+Use omega_plus=+epsilon-i*sigma and omega_minus=-epsilon-i*sigma, epsilon decreasing geometrically; keep the same externally supplied lambda for the decisive radial test. Repeat with a continuously tracked angular lambda to measure the physical separated mode. A jump remaining at fixed lambda cannot have been transmitted solely by angular branch selection.
+Compare (i) R(r)/R(r0), (ii) R'/R away from zeros, and (iii) the projective two-state distance |Rplus*Rminus' - Rplus'*Rminus| / (norm([Rplus,Rplus'])*norm([Rminus,Rminus'])). These remove an arbitrary multiplicative phase. Near R=0 prefer (iii), and inspect several radii. A one-sided epsilon limit must stabilize as epsilon decreases, precision increases, truncation order changes, and seed/continuation choices are varied without crossing sectors.
+A nonzero plateau surviving those checks is evidence for a radial cut; epsilon-proportional decay is compatible with continuity only when numerical conditioning is under control. Lack of a resolved jump in low-frequency Float64 or in unstable dominant propagation is inconclusive. Genuine radial frequency cuts are discussed independently in Casals & Ottewill, arXiv:1205.6592 (https://arxiv.org/abs/1205.6592) and Ching et al., gr-qc/9507035 (https://arxiv.org/abs/gr-qc/9507035).
+All existing CR checks differentiate in x at fixed omega/lambda. They do not certify analyticity in omega, a global lateral boundary convention, or the absence of an unwanted homogeneous admixture. Both an incorrect linear combination and its correct components obey the ODE and local CR equations. Wronskian identities using amplitudes computed from the same bases are not an independent infinity-boundary certificate; adding c*Rin to Rup even leaves W(Rin,Rup) unchanged exactly.
+
+7. Query continuation direction produces a much larger failure than ray selection alone
+The controlled query experiment copies src into a temporary module and changes only sign(real(omega)) at exact zero to select the right lateral ray. The production package remains unchanged. All original construction CR checks and tolerances remain enabled. Relevant production locations are src/solver.jl:345 (ray), :440 (cache extensions), :488 (basis_value), and :605 (physical_state); native query fallbacks implement the same nearest-anchor choice.
+For Rup, construction extends the matched solution from match_x=-1 toward the horizon, but does not cache a real-axis outward Rup path. With an oscillatory complex-ray infinity seed, the existing infinity path need not cover real intermediate radii. An uncovered query uses the nearest patch center without testing whether that direction is stable for the selected recessive solution. In every r=5 case below it chooses x=-1, or r=3.1424285285628546. A direct boundary evaluation instead wins once -x >= the infinity expansion radius, explaining why r=10 appears correct again.
+The decisive reference uses the same Float64 infinity coefficients and a valid negative-real seed. Seed evaluation uses BigFloat only to factor out a constant amplitude without underflow, then the normalized state is continued inward with Float64 Taylor arithmetic and the ORIGINAL CR threshold. The constant is restored only after physical R conversion. WKB is disabled in this diagnostic reference to avoid another ill-scaled basis matching operation. It is not disabled in the actual solution unless the table says so. These comparisons remove neither CR probes nor derivative checks.
+
+omega_im  WKB actual  query  actual |Rup|      reference |Rup|   relative error in (R,Rr,Rrr)
+5          true       r=3    2.084887740e-1    2.084887740e-1    1.24e-14
+5          true       r=5    7.217014635e-8    1.606272636e-9    5.013e1
+5          true       r=10   1.117898520e-23   1.117898520e-23   1.02e-15
+10         true       r=3    2.501695514e-3    2.501695514e-3    4.54e-14
+10         true       r=5    6.307563575e-3    4.217764813e-20   1.594e17
+10         true       r=10   3.081600529e-49   3.081600529e-49   6.53e-14
+30         true       r=3    8.058611290e-11   8.058611290e-11   1.45e-14
+30         true       r=5    7.202084129e23    2.600145764e-62   2.829e85
+30         true       r=10   2.017135268e-151  2.017135268e-151  1.92e-13
+30         false      r=3    8.058611290e-11   8.058611290e-11   1.71e-13
+30         false      r=5    4.742925590e25    2.600145764e-62   1.863e87
+30         false      r=10   2.017135268e-151  2.017135268e-151  1.92e-13
+
+Routes: every r=3 is cached; every r=5 uses nearest-anchor continuation; every r=10 uses the direct physical infinity expansion. Actual ODE residuals remain about 1e-16 to 1e-15 despite the huge r=5 discrepancy. Construction CR acceptance ratios remain <=0.7159; normalized inward reference path ratios remain <=0.00371. Changing the valid reference seed factor from 1.2 to 1.05 changes normalized (R,Rr) by at most 2.277e-13 over all twelve entries, including 1.417e-13 at +30i,r=5. This supports the stable reference and shows that choosing a lateral ray alone does not repair the returned query values.
+The exponential-only growth estimate in the CSV is exp[2*Im(omega)*(r_query-Re(r_anchor))]. It isolates the leading large-r exponential and is NOT a quantitative error bound at these finite radii; inverse-power factors and near-horizon conditioning can be equally large.
+
+8. Underflow is a separate representational hazard; unscaled diagnostics are NOT a reference
+An earlier trial propagated the unscaled P state from a real infinity seed. At +30i it either returned an all-zero state, passed a zero-valued CR test, or raised singular matching basis in WKB. The files radial_audit_query_route_unscaled.csv and radial_audit_query_run_unscaled.log preserve this rejected diagnostic. They must not be used as truth or merged with the final scaled-reference CSV. The physical solution at r=10 is approximately 2e-151 and remains representable, while the auxiliary transformed P can underflow; this distinction requires state scaling or a physical-state/log-amplitude representation, not weaker CR tolerances. The current mathematical CR test quite properly regards the zero function as analytic, so it cannot certify nonzero boundary normalization.
+
+Reproduction and evidence inventory
+Run the following from the repository root, with Julia 1.11.9 and this project/depot:
+  julia --project=. validation/radial_branch_probe.jl
+  julia --project=. validation/radial_branch_probe.jl --query
+  julia --project=. validation/radial_branch_probe.jl --query --seed-factor=1.05
+On this machine the executable is /Users/apple/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/bin/julia and JULIA_DEPOT_PATH=/private/tmp/jh-julia-depot:/Users/apple/.julia.
+  radial_audit_run.log: independent Tricomi/CR/Frobenius probe stdout.
+  radial_audit_low_boundary.csv: signed-zero, cut-side samples, nu and original CR results.
+  radial_audit_ray_geometry.csv: exact-axis/lateral ray geometry.
+  radial_audit_frobenius.csv: exact resonance failures.
+  radial_audit_amplification.csv: leading amplification estimates from parent precision seeds.
+  radial_audit_query_run.log and radial_audit_query_route.csv: final normalized-seed query comparison.
+  radial_audit_query_run_seed1.05.log and radial_audit_query_route_seed1.05.csv: independent valid-seed variation.
+  radial_audit_query_seed_sensitivity.csv: comparison of the two valid reference seeds.
+  radial_audit_query_*_unscaled.*: deliberately retained failed, unscaled diagnostic, NOT reference data.
+No production src or native source was changed by this audit. The script and all evidence are frozen after the query seed-variation run.

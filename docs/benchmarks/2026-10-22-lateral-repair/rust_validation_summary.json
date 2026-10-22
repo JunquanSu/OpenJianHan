@@ -1,0 +1,207 @@
+{
+  "backend": "independent Rust with MPFR scalar primitives",
+  "runtime": "MPFR 4.2.1, TLS enabled; Rust 1.90 release, thin LTO; no fast math",
+  "fixed_lambda_grid": {
+    "a": 0.7,
+    "s": -2,
+    "l": 2,
+    "m": 2,
+    "lambda": [
+      4,
+      0
+    ],
+    "epsilon_magnitudes": [
+      0.001,
+      1e-06,
+      1e-08
+    ],
+    "sigma_magnitudes": [
+      0.0001,
+      0.001,
+      0.1,
+      1,
+      5,
+      10,
+      30
+    ],
+    "signs": "both real and imaginary",
+    "r": [
+      3,
+      5,
+      10
+    ],
+    "modes": 84,
+    "rows": 252,
+    "components": 1512,
+    "failures": 0,
+    "maximum_component_relative_error": 3.2695892421369627e-14,
+    "worst_case": {
+      "omega": [
+        0.001,
+        -30
+      ],
+      "r": 10,
+      "branch": "up",
+      "component": 1
+    },
+    "source_csv": [
+      "rust_guarded_fixed.csv",
+      "rust_guarded_low_frequency.csv"
+    ],
+    "merge_rule": "replace matching (omega_re,omega_im,r) with low_frequency rows",
+    "reference": "julia_sweep.csv, lambda_source=fixed",
+    "comparison": "rust_final_fixed_comparison.csv"
+  },
+  "unit_tests": {
+    "passed": 17,
+    "failed": 0,
+    "ignored_slow": 2,
+    "slow_explicit_passed": 2,
+    "log": "rust_unit.log",
+    "slow_log": "rust_large_matching_unit.log",
+    "format": "cargo fmt --check passed"
+  },
+  "sigma100_experiment": {
+    "modes": 12,
+    "constructed": 12,
+    "successful_rows": 24,
+    "range_errors_at_r10": 12,
+    "max_Rin_relative_error_vs_independent_512bit_reference": 9.57711324695644e-14,
+    "csv": "rust_guarded_100.csv",
+    "provenance": "Earlier complete MPFR solver binary, before scalar-only CR and exact endpoint subtraction refinements; final library separately confirmed below."
+  },
+  "rejected_experiments": {
+    "rust_initial_fixed.csv": "premature Frobenius tail stopping before coefficient resurgence",
+    "rust_balanced.csv": "Float64 balanced seed alone leaves contaminated auxiliary bases",
+    "rust_balanced_direct.csv": "direct Rin repairs state but not all auxiliary matching",
+    "rust_mpfr_initial.csv": "high-precision germ alone does not repair full four-basis dynamic range",
+    "rust_complex_match_100.csv": "180-term infinity cap; unresolved small coefficients despite complex match",
+    "rust_complex_match_refined_negative.csv": "higher precision and 116/124 digits alone left 2.62e-11 connection disagreement",
+    "rust_complex_match_strict_100.csv": "128/136 digits with 180-term infinity cap still left ~1e-13 disagreement",
+    "rust_complex_match_high_order_100.csv positive-imaginary rows": "complex matching point worsens upper-half-plane reflected coefficient; upper half-plane retains real matching"
+  },
+  "source_sha256": {
+    "native/rust/src/analyticity.rs": "597446fa15a6a65e2fec7b6be8004c042f5af16b4b9aaded55beba84cd1e6003",
+    "native/rust/src/angular.rs": "09b00afd8eb3f471ea80e5462303d025f470f62ccb622614af44f48765c0b11a",
+    "native/rust/src/benchmark.rs": "92df5139c151647d4fa9da91800b798bb09628f0f4588640dc79e53d89a20113",
+    "native/rust/src/boundary.rs": "fbeb69219352d5fa6b25615391ed69160f519d56423dc9dab09aae48d80b6532",
+    "native/rust/src/complex.rs": "54d5215239f16a7f0749e3597c1b34f8dfd2312d44df6e6f8ac13a11168931d0",
+    "native/rust/src/continuation.rs": "cbf7dba22b6d53be79db45172be86825d05609c5083019a1a87e75099dad7c65",
+    "native/rust/src/dd_coefficients.rs": "6cb630379f2ad9731a2582f4218c0c381c742354a62e30ab7c0b412470050e74",
+    "native/rust/src/ffi.rs": "29ba020c4c16f1901a16d2fa40f9f5663a70ae1d800ace0501bad4b5a59061e6",
+    "native/rust/src/lateral.rs": "43a1a701f5803e02f46e7e416bc605c92efa1dbeac95e10a1e01efd4cf1d4e10",
+    "native/rust/src/lateral_mp.rs": "caa472c7dcff61e7b17e9e8350151280b47a3b236bdaa653d8f583b48b264b8c",
+    "native/rust/src/lib.rs": "6d7b70f63615967c03a79c5c09cbfa0b2db0f278d92583604e9a6f7601e035b6",
+    "native/rust/src/mode.rs": "a463fcbfaacd5ed8fc78375a1c92c4c5c178c550ad61a335e4f3e4eaa50574ee",
+    "native/rust/src/multiprecision.rs": "7418ee9c336ff65918e22162c7e273d3361e279a41c8f9577919d5168806eaa8",
+    "native/rust/src/phase_reference.rs": "368579a092555e13681af199e4926998c5291ab8b2eebf31083f5b1c32a83c8e",
+    "native/rust/src/polynomial.rs": "46870f121e2d5e64544226afcd0d698639480a5376e39b340ef98a5938a236e3",
+    "native/rust/src/precision.rs": "c4b92a0819f9299284c3b35d873c242cff796257d8a1a23d0c7350328f4eb01f",
+    "native/rust/src/solver.rs": "424094d3b673bce581d5dbd51fc856d3c4c9cc014f1cb388a4a7a0aab958c006",
+    "native/rust/src/tests.rs": "2909f89f10cc10fc01530916ca1e82327402414fa4f7e70e59e3eb521de4ac76",
+    "native/rust/src/wkb.rs": "d227d185a5dd5f7aa8d7dd858011224257a115599ecf79ba9d15825371be693b",
+    "native/rust/build.rs": "669e00c97180eeb804f052adb9eed36b80cda93a6cc4a6529a0880ff20fadad9",
+    "native/rust/build.sh": "aa7c5a7e24eb5d84636a534b30b58ed622c18b3f70bb88e49391da98bf30321b"
+  },
+  "library_sha256": "674f4ab6f8961f385ff5b2834d719a097c3c4cfba44cb9185090583a37319789",
+  "large_final": {
+    "modes": 8,
+    "omega_re": [
+      -1e-08,
+      1e-08
+    ],
+    "omega_im": [
+      -100,
+      100
+    ],
+    "lambda_sources": [
+      "fixed4",
+      "native angular"
+    ],
+    "connections_passed": 32,
+    "amplitudes_passed": 48,
+    "determinants_passed": 8,
+    "state_components_passed": 96,
+    "expected_state_range_errors_at_r10": 8,
+    "maximum_amplitude_or_connection_relative_error_vs_Julia": 4.265476339029057e-14,
+    "metadata_comparison_components": 80,
+    "csv": "rust_large_final.csv",
+    "source_merge": "negative-imaginary rows from rust_complex_match_high_order_100.csv; positive-imaginary rows from rust_upper_real_match_100.csv",
+    "lower_matching": "0.4 + copysign(0.4, infinity seed imaginary part)*i",
+    "upper_matching": "-0.5",
+    "maximum_infinity_orders": [
+      512,
+      640
+    ],
+    "boundary_digits_at_100": [
+      128,
+      136
+    ],
+    "state_rows_provenance": "Before the final MP endpoint-coordinate correction; matching coefficients and amplitudes are unchanged. Final corrected Green fixtures were rerun independently."
+  },
+  "green_final": {
+    "csv": "rust_green_precise_100.csv",
+    "omega_re": [
+      -1e-08,
+      1e-08
+    ],
+    "omega_im": [
+      -100,
+      100
+    ],
+    "successful_diagonal_queries": 8,
+    "expected_range_errors": 4,
+    "positive100_r10_success": true,
+    "source_jump_test_passed": true,
+    "external_Julia_reference": "interface_reference.csv",
+    "comparison_csv": "rust_green_reference_comparison.csv",
+    "independent_comparison_count": 3,
+    "maximum_component_relative_error": 0.0,
+    "MP_coordinate_correction": "Only abs(Im omega)>40; original independent CR and Taylor-tail checks retained",
+    "same_positive_bank_cpp_crosscheck": {
+      "reference_csv": "rust_crosscheck_cpp_positive_green.csv",
+      "points": [
+        {
+          "omega_re": "1e-08",
+          "omega_im": "100.0",
+          "r": "3.0",
+          "relative_error": 0.0
+        },
+        {
+          "omega_re": "1e-08",
+          "omega_im": "100.0",
+          "r": "5.0",
+          "relative_error": 0.0
+        },
+        {
+          "omega_re": "1e-08",
+          "omega_im": "100.0",
+          "r": "10.0",
+          "relative_error": 0.0
+        }
+      ],
+      "maximum_relative_error": 0.0
+    }
+  },
+  "historical_sigma100_metadata_before_large_repair": {
+    "omega": [
+      1e-06,
+      -100
+    ],
+    "r3": "success",
+    "r5": "success",
+    "r10": "explicit Float64 range error",
+    "connections": "independent precision/truncation rejection",
+    "amplitudes": "independent precision/truncation rejection",
+    "boundary_determinant": "independent precision/truncation rejection",
+    "log": "rust_final_100_metadata.txt",
+    "provenance": "Historical guarded solver before the high-order infinity and lower complex-matching repair; superseded by large_final below."
+  },
+  "legacy_frozen_grid": {
+    "modes": 27,
+    "components": 810,
+    "maximum_relative_error": 8.288573578311692e-09,
+    "csv": "rust_legacy_final_comparison.csv",
+    "regression": "mode 23 retains the original local horizon Frobenius seed outside guarded complex-frequency dispatch"
+  }
+}

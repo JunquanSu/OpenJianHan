@@ -1,0 +1,17 @@
+[
+  {
+    "operation": "allocate",
+    "library": "/Users/apple/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/lib/julia/libgmp.10.dylib",
+    "symbol": "__gmp_default_allocate"
+  },
+  {
+    "operation": "reallocate",
+    "library": "/Users/apple/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/lib/julia/libgmp.10.dylib",
+    "symbol": "__gmp_default_reallocate"
+  },
+  {
+    "operation": "free",
+    "library": "/Users/apple/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/lib/julia/libgmp.10.dylib",
+    "symbol": "__gmp_default_free"
+  }
+]

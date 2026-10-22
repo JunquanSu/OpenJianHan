@@ -1,0 +1,185 @@
+{
+  "git_head": "8a50fb0255dfb767331cff10037c986b1875add9",
+  "metric": "Each component difference uses abs(a-b)/max(abs(a),abs(b),1e-300); reported maxima include value and two derivatives at r=3,5,10.",
+  "stage_counts": {
+    "axis": {
+      "records": 112,
+      "timeouts": 0,
+      "nonzero_exit_codes": 0,
+      "query_records": 192,
+      "finite_query_records": 192,
+      "max_ode_residual": 5.557312170682509e-13,
+      "max_cr_acceptance_ratio": 0.9758338159659596
+    },
+    "negative_zero": {
+      "records": 84,
+      "timeouts": 0,
+      "nonzero_exit_codes": 0,
+      "query_records": 144,
+      "finite_query_records": 144,
+      "max_ode_residual": 5.557312170682509e-13,
+      "max_cr_acceptance_ratio": 0.9758338159659596
+    },
+    "right": {
+      "records": 56,
+      "timeouts": 0,
+      "nonzero_exit_codes": 0,
+      "query_records": 96,
+      "finite_query_records": 96,
+      "max_ode_residual": 4.184818412745647e-13,
+      "max_cr_acceptance_ratio": 0.6657021433311304
+    },
+    "left": {
+      "records": 56,
+      "timeouts": 0,
+      "nonzero_exit_codes": 0,
+      "query_records": 96,
+      "finite_query_records": 96,
+      "max_ode_residual": 1.267242866908947e-13,
+      "max_cr_acceptance_ratio": 0.80425837917635
+    }
+  },
+  "worst_cross_kernel_by_frequency": {
+    "-30.0": {
+      "radius": 3.0,
+      "component": "Rin",
+      "cpp_abs": 1.9444772902467e+34,
+      "rust_abs": 537474713.0226451,
+      "symmetric_relative_difference": 1.0
+    },
+    "-10.0": {
+      "radius": 3.0,
+      "component": "Rin_prime",
+      "cpp_abs": 14483288696093.047,
+      "rust_abs": 46733122174618.62,
+      "symmetric_relative_difference": 1.031173669066373
+    },
+    "-5.0": {
+      "radius": 10.0,
+      "component": "Rin_second",
+      "cpp_abs": 3.419165666047229e+36,
+      "rust_abs": 3.419165490908061e+36,
+      "symmetric_relative_difference": 1.8738514374770202e-07
+    },
+    "-1.0": {
+      "radius": 3.0,
+      "component": "Rup",
+      "cpp_abs": 10.799280875033865,
+      "rust_abs": 10.799280875122408,
+      "symmetric_relative_difference": 8.458444022965523e-12
+    },
+    "-0.1": {
+      "radius": 5.0,
+      "component": "Rup_prime",
+      "cpp_abs": 319.2330723926135,
+      "rust_abs": 319.2330723797219,
+      "symmetric_relative_difference": 2.7816828147190413e-10
+    },
+    "-0.01": {
+      "radius": 10.0,
+      "component": "Rup_prime",
+      "cpp_abs": 668826.5731918536,
+      "rust_abs": 668826.5732284905,
+      "symmetric_relative_difference": 6.358859547545943e-11
+    },
+    "-0.001": {
+      "radius": 10.0,
+      "component": "Rup_second",
+      "cpp_abs": 1448417455.554783,
+      "rust_abs": 1448417455.5207758,
+      "symmetric_relative_difference": 3.91848601925486e-11
+    },
+    "-0.0001": {
+      "radius": 10.0,
+      "component": "Rup_second",
+      "cpp_abs": 14370422567828.049,
+      "rust_abs": 14370422567448.541,
+      "symmetric_relative_difference": 5.181726783360451e-11
+    },
+    "0.0001": {
+      "radius": 10.0,
+      "component": "Rup_second",
+      "cpp_abs": 14330642506636.596,
+      "rust_abs": 14330642506596.844,
+      "symmetric_relative_difference": 9.254778397670137e-12
+    },
+    "0.001": {
+      "radius": 10.0,
+      "component": "Rup_prime",
+      "cpp_abs": 6328734052.48257,
+      "rust_abs": 6328734052.520893,
+      "symmetric_relative_difference": 1.6093222837481375e-11
+    },
+    "0.01": {
+      "radius": 10.0,
+      "component": "Rup_second",
+      "cpp_abs": 137153.2858430235,
+      "rust_abs": 137153.28583974089,
+      "symmetric_relative_difference": 4.873048378360885e-11
+    },
+    "0.1": {
+      "radius": 10.0,
+      "component": "Rup_second",
+      "cpp_abs": 13.600780318486366,
+      "rust_abs": 13.600780318697979,
+      "symmetric_relative_difference": 1.5630531274455908e-11
+    },
+    "1.0": {
+      "radius": 10.0,
+      "component": "Rup_second",
+      "cpp_abs": 0.003262289358081389,
+      "rust_abs": 0.0032622904208936504,
+      "symmetric_relative_difference": 3.2875492437438575e-07
+    },
+    "5.0": {
+      "radius": 5.0,
+      "component": "Rup_prime",
+      "cpp_abs": 2.257082769285002e-07,
+      "rust_abs": 3.255757988062221e-07,
+      "symmetric_relative_difference": 0.804302625862732
+    },
+    "10.0": {
+      "radius": 5.0,
+      "component": "Rup",
+      "cpp_abs": 0.008158773479936236,
+      "rust_abs": 0.0030331332923604795,
+      "symmetric_relative_difference": 1.2818155172609131
+    },
+    "30.0": {
+      "radius": 10.0,
+      "component": "Rin",
+      "cpp_abs": 3.264149460609157e+202,
+      "rust_abs": 1.808591145956604e+188,
+      "symmetric_relative_difference": 1.000000000000003
+    }
+  },
+  "global_accuracy_status": "FAILED consistency checks for several large imaginary frequencies despite finite output, local ODE and CR success. These comparisons cannot certify either native result as the correct global solution.",
+  "source_findings": [
+    {
+      "file": "native/cpp/detail/radial_solver.hpp",
+      "line": 45,
+      "finding": "C++ chooses the positive-real side for both +0.0 and -0.0."
+    },
+    {
+      "file": "native/rust/src/solver.rs",
+      "line": 154,
+      "finding": "Rust uses signum: +0.0 and -0.0 select opposite infinity seed rays."
+    },
+    {
+      "file": "native/cpp/detail/radial_solver.hpp",
+      "line": 91,
+      "finding": "The outward Rin cache endpoint uses real parts of rotated seeds. On the pure imaginary frequency axis the seeds are nearly imaginary, so this endpoint is x=-1."
+    },
+    {
+      "file": "native/cpp/detail/radial_solver.hpp",
+      "line": 239,
+      "finding": "An uncovered query starts from the nearest complex-path anchor. Growing/decaying contamination along that continuation is a candidate explanation for large Rup errors at intermediate radius; the current local acceptance checks do not test the global boundary normalization."
+    }
+  ],
+  "limitations": [
+    "No high-precision radial reference was computed in this native smoke task.",
+    "The small negative-imaginary-axis side jump is consistent with a radial branch cut but is not independently certified here.",
+    "No angular branch point was located by this axis/near-axis test. Agreement of three eigenvalue implementations does not prove branch tracking globally.",
+    "CR diagnostics report construction checks; uncached query continuation performs mandatory checks without accumulating them in the returned diagnostic counters."
+  ]
+}

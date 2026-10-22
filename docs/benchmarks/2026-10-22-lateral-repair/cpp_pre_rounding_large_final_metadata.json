@@ -1,0 +1,7 @@
+{
+  "command": "cpp_lateral_repair.py --worker for epsilon=\u00b11e-8, sigma=\u00b1100, lambda-mode=fixed/angular",
+  "timeout_seconds_per_worker": 180,
+  "cpp_library_sha256": "b0be3120bbcde95c0f596ed776d2651b2d10ca584bd8cbbfc25651ded3af6b4b",
+  "script_sha256": "ea2f53dc32711a12fc74baa7c9b6f4670a4de4cf190de01e318806ef4b83083d",
+  "note": "Earlier cpp_large.jsonl retains 40-second timeout attempts. Timings are diagnostics under concurrent accuracy tests, not isolated benchmark measurements."
+}

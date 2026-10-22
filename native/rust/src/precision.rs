@@ -133,6 +133,10 @@ impl WideComplex {
         Self(DoubleDouble::from(x.re), DoubleDouble::from(x.im))
     }
 
+    pub(crate) fn narrow(self) -> C {
+        C::new(self.0 .0 + self.0 .1, self.1 .0 + self.1 .1)
+    }
+
     pub(crate) fn ln(self) -> Self {
         let r = (self.0 * self.0 + self.1 * self.1).ln() * DoubleDouble::from(0.5);
         let mut angle = if self.0 .0 != 0. {
@@ -180,6 +184,29 @@ impl Mul for WideComplex {
     fn mul(self, b: Self) -> Self {
         Self(self.0 * b.0 - self.1 * b.1, self.0 * b.1 + self.1 * b.0)
     }
+}
+
+impl Div for WideComplex {
+    type Output = Self;
+    fn div(self, b: Self) -> Self {
+        let den = b.0 * b.0 + b.1 * b.1;
+        Self(
+            (self.0 * b.0 + self.1 * b.1) / den,
+            (self.1 * b.0 - self.0 * b.1) / den,
+        )
+    }
+}
+
+/// Logarithmic prefactor retained as two words until a scale is restored.
+/// This path is reserved for exponentially conditioned complex-frequency modes.
+pub(crate) fn log_phase(sig: C, rho: C, eta: C, x: C) -> WideComplex {
+    let z = WideComplex::from(x);
+    let correction = if eta.re == 0. && eta.im == 0. {
+        WideComplex::from(Z)
+    } else {
+        WideComplex::from(eta) * (WideComplex::from(O) - z).ln()
+    };
+    WideComplex::from(sig) * z + WideComplex::from(rho) * (-z).ln() + correction
 }
 
 /// exp(sig*x + rho*log(-x) + eta*log(1-x)), with guarded large arguments.

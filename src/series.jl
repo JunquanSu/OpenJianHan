@@ -5,6 +5,16 @@ end
 
 Base.showerror(io::IO, e::ConvergenceError) = print(io, e.message)
 
+# Julia's default BigFloat precision is process-global. Package-owned guarded
+# regions share this reentrant lock, including nested MST and angular calls.
+const BIGFLOAT_PRECISION_LOCK = ReentrantLock()
+
+function with_bigfloat_precision(f, bits)
+    lock(BIGFLOAT_PRECISION_LOCK) do
+        setprecision(f, BigFloat, bits)
+    end
+end
+
 # Polynomial helpers use ascending coefficients: a[n + 1] multiplies z^n.
 # N is the largest retained power, so an order-N result has N + 1 entries.
 # Arithmetic promotes the supplied element types; these helpers do not force

@@ -1,0 +1,4 @@
+c_im,degree,single_eigendecomposition_seconds,api_two_truncation_estimate_seconds
+10.0,34,0.000274042,0.02192336
+30.0,74,0.002211167,0.53068008
+100.0,214,0.031041834,24.8334672

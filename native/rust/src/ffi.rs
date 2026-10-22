@@ -52,6 +52,9 @@ unsafe fn write_complex_buffer(out: *mut f64, v: &[C]) -> Result<(), String> {
     if out.is_null() {
         return Err("null output pointer".into());
     }
+    if !v.iter().all(|z| z.re.is_finite() && z.im.is_finite()) {
+        return Err("requested result exceeds Float64 output range".into());
+    }
     for (j, z) in v.iter().enumerate() {
         *out.add(2 * j) = z.re;
         *out.add(2 * j + 1) = z.im;
@@ -174,7 +177,10 @@ pub unsafe extern "C" fn jh_amplitudes(handle: *const c_void, unit: i32, out: *m
         if unit != 0 && unit != 1 {
             return Err("unit must be 0 or 1".into());
         }
-        write_complex_buffer(out, &borrow_solution(handle)?.amplitudes(unit == 1))
+        write_complex_buffer(
+            out,
+            &borrow_solution(handle)?.checked_amplitudes(unit == 1)?,
+        )
     })
 }
 
@@ -226,7 +232,7 @@ pub unsafe extern "C" fn jh_derivatives(
 /// The handle must be live and `out` must hold eight writable doubles.
 #[no_mangle]
 pub unsafe extern "C" fn jh_connections(handle: *const c_void, out: *mut f64) -> i32 {
-    with_ffi_error_boundary(|| write_complex_buffer(out, &borrow_solution(handle)?.connections()))
+    with_ffi_error_boundary(|| write_complex_buffer(out, &borrow_solution(handle)?.connections()?))
 }
 
 /// Write the four matching cancellation condition numbers.
@@ -270,6 +276,26 @@ pub unsafe extern "C" fn jh_boundary_determinant(
                 C::new(rho_h_re, rho_h_im),
                 C::new(rho_inf_re, rho_inf_im),
             )?],
+        )
+    })
+}
+
+/// Write the radial Green kernel, retaining wide internal range when needed.
+///
+/// # Safety
+/// The handle must be live and `out` must hold two writable doubles. Neither
+/// destruction nor any mutation of the output buffer may overlap this call.
+#[no_mangle]
+pub unsafe extern "C" fn jh_green_function(
+    handle: *const c_void,
+    r: f64,
+    source_radius: f64,
+    out: *mut f64,
+) -> i32 {
+    with_ffi_error_boundary(|| {
+        write_complex_buffer(
+            out,
+            &[borrow_solution(handle)?.green_function(r, source_radius)?],
         )
     })
 }

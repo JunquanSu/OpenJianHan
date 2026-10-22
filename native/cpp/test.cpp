@@ -4,10 +4,29 @@
 #include "detail/analyticity.hpp"
 #include "detail/patches.hpp"
 #include "detail/angular.hpp"
+#include "detail/lateral_continuation.hpp"
 #include <iostream>
 
-int main() {
+int main(int argc, char **argv) {
     try {
+        using Wide = HorizonGerm::Wide;
+        require_condition(checked_lateral_output(Wide(0), 1e-13) == Complex{},
+                          "exact wide zero should narrow successfully");
+        const double tiny = std::numeric_limits<double>::denorm_min();
+        require_condition(checked_lateral_output(Wide(tiny), 1e-13) == Complex(tiny),
+                          "exactly representable subnormal should remain valid");
+        bool rejected_subnormal = false;
+        try {
+            checked_lateral_output(Wide("1e-320"), 1e-13);
+        } catch (const std::runtime_error &) {
+            rejected_subnormal = true;
+        }
+        require_condition(rejected_subnormal,
+                          "inaccurate nonzero subnormal should fail final rounding check");
+        if (argc == 2 && std::string(argv[1]) == "--rounding-only") {
+            std::cout << "C++ final Float64 rounding tests passed.\n";
+            return 0;
+        }
         Complex z(-1.2, .3);
         auto good = check_cauchy_riemann(
             [](Complex z) {
@@ -109,6 +128,12 @@ int main() {
         require_condition(std::abs(Complex(amp[0], amp[1]) -
                                    Complex(6.5365876612287765, -4.9412038970871555)) < 3e-8,
                           "GSN Binc mismatch");
+        double green[2];
+        require_condition(jh_green_function(h, 10, 10, green) == 0, jh_last_error());
+        Complex expected_green = Complex(out[0], out[1]) * Complex(out[6], out[7]) /
+                                 (std::pow(80.49, 2) * I * Complex(amp[0], amp[1]));
+        require_condition(std::abs(Complex(green[0], green[1]) / expected_green - 1.) < 2e-13,
+                          "native Green value disagrees with the unit-transmission formula");
         require_condition(jh_diagnostics(h, diag) == 0 && diag[0] > 4 && diag[2] <= 1,
                           "CR construction diagnostic mismatch");
         require_condition(jh_derivatives(h, 0, 10, 5, 1, higher) == 0, jh_last_error());
@@ -118,11 +143,53 @@ int main() {
         }
         require_condition(jh_eval(h, 1, 0, out) != 0, "outside horizon should fail");
         jh_destroy(h);
+        // Independent 512-bit horizon germ/Taylor reference, with an anchor
+        // different from the production solver. The old outward/matched route
+        // could pass local CR and ODE checks while missing this normalization.
+        h = jh_create(-2, 2, 2, .7, 1e-6, -30, 4, 0, 1e-13, 40);
+        require_condition(h, jh_last_error());
+        require_condition(jh_eval(h, 5, 0, out) == 0, jh_last_error());
+        const std::array<Complex, 3> horizon_reference{
+            Complex(-7.891378721344026e87, -1.3961162106473173e90),
+            Complex(-5.189149192630167e89, -6.974803600788500e91),
+            Complex(-3.203925025654500e91, -3.475787868784581e93)};
+        for (int component = 0; component < 3; ++component) {
+            require_condition(std::abs(Complex(out[2 * component], out[2 * component + 1]) /
+                                           horizon_reference[component] -
+                                       1.) < 2e-13,
+                              "negative-imaginary bank horizon normalization mismatch");
+        }
+        require_condition(jh_connections(h, amp) == 0, jh_last_error());
+        require_condition(
+            std::abs(Complex(amp[0], amp[1]) / Complex(-4.147614425815985, .1616346683124525) -
+                     1.) < 2e-13,
+            "lateral connection disagrees with independently guarded reference");
+        require_condition(jh_diagnostics(h, diag) == 0 && diag[0] > 4 && diag[2] <= 1,
+                          "multiprecision continuation bypassed original CR acceptance");
+        jh_destroy(h);
+        h = jh_create(-2, 2, 2, .7, 1e-6, 30, 4, 0, 1e-13, 40);
+        require_condition(h, jh_last_error());
+        require_condition(jh_eval(h, 5, 0, out) == 0, jh_last_error());
+        // Guarded Julia reference uses a separately implemented recurrence and
+        // independent infinity tolerance/precision checks. This recessive wave
+        // must be continued inward from infinity, never outward from matching.
+        const std::array<Complex, 3> infinity_reference{
+            Complex(9.659275540536037e-62, 3.5976186042014497e-62),
+            Complex(-4.708717993395737e-60, -1.7638313839761383e-60),
+            Complex(2.3011989009121574e-58, 8.66952593400172e-59)};
+        for (int component = 0; component < 3; ++component) {
+            require_condition(std::abs(Complex(out[6 + 2 * component], out[7 + 2 * component]) /
+                                           infinity_reference[component] -
+                                       1.) < 2e-13,
+                              "positive-imaginary bank infinity normalization mismatch");
+        }
+        jh_destroy(h);
         require_condition(!jh_create(-2, 2, 2, 1, .5, 0, 2, 0, 1e-13, 40),
                           "extremal mode should fail");
         require_condition(!jh_create(-2, 2, 2, .7, 0, 0, 2, 0, 1e-13, 40),
                           "zero frequency should fail");
-        std::cout << "C++ independent CR, GSN fixture, derivative, and error tests passed.\n";
+        std::cout
+            << "C++ independent CR, GSN/lateral fixtures, derivative, and error tests passed.\n";
         return 0;
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';

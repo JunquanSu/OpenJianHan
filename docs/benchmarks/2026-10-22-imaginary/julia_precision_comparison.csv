@@ -1,0 +1,17 @@
+omega_im,branch,lower_bits,higher_bits,low_status,high_status,relative_difference_to_higher_norm
+0.001,in,53,192,returned_checks_pass,returned_checks_pass,3.63735913305196e-15
+0.001,up,53,192,returned_checks_pass,returned_checks_pass,1.0614870251898886e-14
+-0.001,in,53,192,returned_checks_pass,returned_checks_pass,3.84359317610058e-15
+-0.001,up,53,192,returned_checks_pass,returned_checks_pass,1.3722527793413872
+0.1,in,53,192,returned_checks_pass,returned_checks_pass,7.222740341109046e-16
+0.1,up,53,192,returned_checks_pass,returned_checks_pass,1.8319823960444493e-15
+-0.1,in,53,192,returned_checks_pass,returned_checks_pass,1.0723908198839567e-15
+-0.1,up,53,192,returned_checks_pass,returned_checks_pass,6.185993878941353
+1.0,in,53,192,returned_checks_pass,returned_checks_pass,1.5306533289181111e-15
+1.0,up,53,192,returned_checks_pass,returned_checks_pass,4.465685920795623e-15
+-1.0,in,53,192,returned_checks_pass,returned_checks_pass,2.7095568635174294e-15
+-1.0,up,53,192,returned_checks_pass,returned_checks_pass,6.191056237919607e-10
+10.0,in,53,192,returned_checks_pass,returned_checks_pass,4.934060290621347e-15
+10.0,up,53,192,returned_checks_pass,returned_checks_pass,9.826523326304927e-15
+-10.0,in,53,192,returned_checks_pass,returned_checks_pass,1.0004663747845794
+-10.0,up,53,192,returned_checks_pass,returned_checks_pass,3.459540003047195e-15

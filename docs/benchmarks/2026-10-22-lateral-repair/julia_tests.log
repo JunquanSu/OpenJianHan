@@ -1,0 +1,33 @@
+Precompiling JiangHan...
+   1193.7 ms  ✓ JiangHan
+  1 dependency successfully precompiled in 1 seconds. 37 already precompiled.
+Test Summary:                    | Pass  Total  Time
+Inputs and polynomial arithmetic |    7      7  1.4s
+Test Summary:                                         | Pass  Total  Time
+Guarded phases and allocation-free Float64 evaluation |   32     32  3.7s
+Test Summary:                                            | Pass  Total  Time
+Mandatory Cauchy–Riemann and complex continuation checks |   20     20  0.4s
+Test Summary:                                  | Pass  Total  Time
+Angular spectral solver and Jacobi derivatives |   71     71  2.9s
+Test Summary:                                    | Pass  Total  Time
+Local bases satisfy the original radial equation |   61     61  0.0s
+Test Summary:                                                 | Pass  Total  Time
+Bounded infinity query truncation and combined physical phase |   96     96  0.2s
+Test Summary:                        | Pass  Total  Time
+Independent GSN published regression |    4      4  0.0s
+Test Summary:                                 | Pass  Total  Time
+Global continuation, matching and derivatives |  159    159  0.0s
+Test Summary:                       | Pass  Total   Time
+Low-frequency hypergeometric branch |  136    136  22.1s
+Test Summary:                                    | Pass  Total  Time
+Large-frequency expansions and transition points |   33     33  0.0s
+Test Summary:                         | Pass  Total  Time
+Preallocated paired radial evaluation |   35     35  0.3s
+Test Summary:                       | Pass  Total  Time
+BigFloat and boundary normalization |    5      5  0.4s
+Test Summary:                  | Pass  Total  Time
+Green function and mode search |    2      2  0.9s
+Test Summary:                                       | Pass  Total  Time
+Imaginary-frequency banks retain boundary solutions |   18     18  3.5s
+Test Summary:                                | Pass  Total   Time
+Extreme bank coefficients and exponent range |   10     10  19.8s

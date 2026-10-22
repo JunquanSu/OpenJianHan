@@ -40,12 +40,40 @@ impl Patch {
 /// roundoff budget. A rejected candidate is never inserted into the path.
 pub(crate) fn continue_path(
     p: &RadialMode,
+    x: C,
+    y: State,
+    target: C,
+    tol: f64,
+    n: usize,
+) -> Result<(Vec<Patch>, State, CrReport), String> {
+    continue_impl(p, x, y, target, tol, n, true)
+}
+
+/// Stable-direction lateral queries use Taylor without matching a WKB pair.
+/// The same independent CR stencil and local truncation target are retained.
+pub(crate) fn continue_taylor(
+    p: &RadialMode,
+    x: C,
+    y: State,
+    target: C,
+    tol: f64,
+    n: usize,
+) -> Result<(Vec<Patch>, State, CrReport), String> {
+    continue_impl(p, x, y, target, tol, n, false)
+}
+
+fn continue_impl(
+    p: &RadialMode,
     mut x: C,
     mut y: State,
     target: C,
     tol: f64,
     n: usize,
+    wkb: bool,
 ) -> Result<(Vec<Patch>, State, CrReport), String> {
+    if !y.iter().all(|z| z.finite()) || y.iter().all(|z| z.abs() == 0.) {
+        return Err("zero or nonfinite continuation seed; scaled representation required".into());
+    }
     let mut path = Vec::new();
     let mut report = CrReport::default();
     for _ in 0..20000 {
@@ -56,7 +84,7 @@ pub(crate) fn continue_path(
         let mut h = (target - x) / distance * distance.min(0.4 * x.abs().min((O - x).abs()));
         // Try WKB only when the prospective step spans enough oscillation.
         // The turning-point distance can reduce h before the acceptance tests.
-        if p.omega.abs() >= 5. && (p.normal_potential(x).sqrt() * h).abs() > 8. {
+        if wkb && p.omega.abs() >= 5. && (p.normal_potential(x).sqrt() * h).abs() > 8. {
             let w = WkbExpansion::new(p, x);
             h = h / h.abs() * h.abs().min(w.radius);
             let aa = p.normal_to_p(x, w.weighted(x, [O, Z], false));

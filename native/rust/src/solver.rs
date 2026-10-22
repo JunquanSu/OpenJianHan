@@ -4,7 +4,7 @@
 use crate::analyticity::{cr_check, CrReport};
 use crate::boundary::{horizon, infinity, physical_infinity_pair, BoundarySeries};
 use crate::complex::{real, C, EPS, I, O, Z};
-use crate::continuation::{continue_path, determinant, Patch};
+use crate::continuation::{continue_path, continue_taylor, determinant, Patch};
 use crate::mode::RadialMode;
 use crate::polynomial::{combine, ode_series, poly_mul, poly_shift, State};
 use crate::precision::phase;
@@ -93,6 +93,7 @@ impl RealPatchIndex {
 /// fallback patches without changing the stored solution. Safe Rust drops the
 /// allocation automatically; C callers instead own a `jh_create` handle.
 pub struct Solution {
+    guarded: Option<Box<crate::lateral_mp::GuardedLateral>>,
     mode: RadialMode,
     boundary_series: [BoundarySeries; 4],
     paths: [Vec<Patch>; 4],
@@ -102,12 +103,17 @@ pub struct Solution {
     tolerance: f64,
     order: usize,
     cr: CrReport,
+    match_x: f64,
     real_indices: [RealPatchIndex; 2],
 }
 
 impl Solution {
-    pub(crate) fn connections(&self) -> [C; 4] {
-        self.connections
+    pub(crate) fn connections(&self) -> Result<[C; 4], String> {
+        if let Some(guarded) = &self.guarded {
+            guarded.checked_connections()
+        } else {
+            Ok(self.connections)
+        }
     }
 
     pub(crate) fn connection_condition(&self) -> [f64; 4] {
@@ -134,7 +140,37 @@ impl Solution {
             return Err("requires 10eps <= tolerance < 1 and 12 <= order <= 256".into());
         }
         let p = RadialMode::new(s, l, m, a, w, lambda)?;
+        let lateral = crate::lateral::near_axis(w);
+        let match_x = if lateral { -0.5 } else { -1. };
+        let matching = real(match_x);
         let lt = (tol / 100.).max(10. * EPS);
+        if lateral {
+            let guarded = Box::new(crate::lateral_mp::GuardedLateral::new(&p, tol)?);
+            let connections = guarded.connections();
+            let connection_conditions = guarded.conditions();
+            let cr = guarded.diagnostics();
+            // The complete guarded solver owns its boundary data. Building
+            // unused Float64 seeds here could reject a valid wide-range mode.
+            let locals = std::array::from_fn(|_| BoundarySeries::inactive());
+            let paths: [Vec<Patch>; 4] = std::array::from_fn(|_| Vec::new());
+            return Ok(Self {
+                guarded: Some(guarded),
+                mode: p,
+                boundary_series: locals,
+                paths,
+                boundary_seeds: [(Z, [Z; 3]); 4],
+                connections,
+                connection_conditions,
+                tolerance: tol,
+                order,
+                cr,
+                match_x,
+                real_indices: [RealPatchIndex::new(&[]), RealPatchIndex::new(&[])],
+            });
+        }
+        // The complete MPFR solver above owns the protected complex modes.
+        // Other modes retain the original local Frobenius initialization; a
+        // large-radius DD germ can itself be ill-conditioned near extremality.
         let locals = [
             horizon(&p, false, order, lt)?,
             horizon(&p, true, order, lt)?,
@@ -150,8 +186,12 @@ impl Solution {
         for j in 0..4 {
             let mut x = real(-locals[j].radius);
             if j >= 2 && w.im != 0. {
-                let angle = w.im.atan2(w.re.abs());
-                x = x * (-I * (w.re.signum() * angle)).exp();
+                if lateral {
+                    x = crate::lateral::balanced_seed(&p, locals[j].radius)?;
+                } else {
+                    let angle = w.im.atan2(w.re.abs());
+                    x = x * (-I * (w.re.signum() * angle)).exp();
+                }
             }
             let mut v = locals[j].value(x);
             let mut check = None;
@@ -173,7 +213,11 @@ impl Solution {
                 return Err("boundary overflow".into());
             }
             seeds[j] = (x, v);
-            let (path, state, report) = continue_path(&p, x, v, -O, lt, order)?;
+            let (path, state, report) = if w.im.abs() > w.re.abs() {
+                continue_taylor(&p, x, v, matching, lt, order)?
+            } else {
+                continue_path(&p, x, v, matching, lt, order)?
+            };
             paths[j] = path;
             states[j] = state;
             cr.merge(report);
@@ -185,7 +229,7 @@ impl Solution {
             I * p.epsilon * (2. * p.kappa),
             real(1. - p.s) - I * p.tau - I * p.epsilon,
             real(p.s + 1.) - I * p.tau + I * p.epsilon,
-            -O,
+            matching,
         );
         let wh = -(real(p.s) + I * (p.epsilon + p.tau));
         let wi = -I * p.epsilon * (2. * p.kappa);
@@ -211,10 +255,14 @@ impl Solution {
         // Cache Rin outward and Rup inward across the overlap. Evaluating these
         // as nearly cancelling matched combinations can lose low-frequency
         // accuracy even when each individual local basis is accurate.
-        let far = seeds[2].0.re.min(seeds[3].0.re).min(-1.);
-        let near = seeds[0].0.re.max(seeds[1].0.re).max(-1.);
+        let far = seeds[2].0.re.min(seeds[3].0.re).min(match_x);
+        let near = seeds[0].0.re.max(seeds[1].0.re).max(match_x);
         for (j, dest) in [(0, far), (3, near)] {
-            let (path, _, report) = continue_path(&p, -O, states[j], real(dest), lt, order)?;
+            let (path, _, report) = if w.im.abs() > w.re.abs() {
+                continue_taylor(&p, matching, states[j], real(dest), lt, order)?
+            } else {
+                continue_path(&p, matching, states[j], real(dest), lt, order)?
+            };
             paths[j].extend(path);
             cr.merge(report);
         }
@@ -225,6 +273,7 @@ impl Solution {
             RealPatchIndex::new(&paths[3]),
         ];
         Ok(Self {
+            guarded: None,
             mode: p,
             boundary_series: locals,
             paths,
@@ -234,6 +283,7 @@ impl Solution {
             tolerance: tol,
             order,
             cr,
+            match_x,
             real_indices: indices,
         })
     }
@@ -280,7 +330,7 @@ impl Solution {
                 return Ok(patch.value(&self.mode, x));
             }
         }
-        if (branch == 0 && x.re >= -1.) || (branch == 1 && x.re <= -1.) {
+        if (branch == 0 && x.re >= self.match_x) || (branch == 1 && x.re <= self.match_x) {
             return self.basis(j, x);
         }
         let (a, b, c, d) = if branch == 0 {
@@ -338,6 +388,9 @@ impl Solution {
         if !r.is_finite() || r <= 1. + self.mode.kappa {
             return Err("evaluation requires finite r > rplus".into());
         }
+        if let Some(guarded) = &self.guarded {
+            return guarded.evaluate(r, unit);
+        }
         let x = real((1. + self.mode.kappa - r) / (2. * self.mode.kappa));
         let cached = [self.physical_patch(0, x), self.physical_patch(1, x)];
         let physical = |branch: usize| -> Result<State, String> {
@@ -345,15 +398,26 @@ impl Solution {
             if let Some(patch) = cached[branch] {
                 return Ok(patch.physical(&self.mode, x));
             }
-            if (branch == 0 && x.re >= -1. && x.abs() <= self.boundary_series[0].radius)
-                || (branch == 1 && x.re <= -1. && x.abs() >= self.boundary_series[3].radius)
+            if branch == 1 && self.mode.omega.im > 0. {
+                return crate::lateral::inward_outgoing(
+                    &self.mode,
+                    &self.boundary_series[3],
+                    x,
+                    (self.tolerance / 100.).max(10. * EPS),
+                    self.order,
+                );
+            }
+            if (branch == 0 && x.re >= self.match_x && x.abs() <= self.boundary_series[0].radius)
+                || (branch == 1
+                    && x.re <= self.match_x
+                    && x.abs() >= self.boundary_series[3].radius)
             {
                 return Ok(self.boundary_series[j].physical(&self.mode, x));
             }
             Ok(self.mode.radial(x, self.pvalue(branch, x)?))
         };
         let match_infinity = cached[0].is_none()
-            && x.re <= -1.
+            && x.re <= self.match_x
             && -x.re
                 >= self.boundary_series[2]
                     .radius
@@ -372,7 +436,15 @@ impl Solution {
             Some(pair) => pair[1],
             None => physical(1)?,
         };
-        let mut a = if match_infinity {
+        let mut a = if crate::lateral::near_axis(self.mode.omega) && self.mode.omega.im < 0. {
+            crate::lateral::outward_regular(
+                &self.mode,
+                &self.boundary_series[0],
+                x,
+                (self.tolerance / 100.).max(10. * EPS),
+                self.order,
+            )?
+        } else if match_infinity {
             let incoming = match pair {
                 Some(pair) => pair[0],
                 None => self.boundary_series[2].physical(&self.mode, x),
@@ -406,6 +478,11 @@ impl Solution {
 
     /// `[Binc, Bref, Btrans, Cinc, Cref, Ctrans]` in the selected normalization.
     pub fn amplitudes(&self, unit: bool) -> [C; 6] {
+        if let Some(guarded) = &self.guarded {
+            return guarded
+                .checked_amplitudes(unit)
+                .unwrap_or([C::new(f64::NAN, f64::NAN); 6]);
+        }
         let n = self.mode.norm;
         let mut a = [
             self.connections[0] * n[2],
@@ -428,6 +505,17 @@ impl Solution {
         a
     }
 
+    /// Scattering amplitudes with explicit lateral convergence/range errors.
+    /// Prefer this method for complex frequencies; the legacy array-only
+    /// `amplitudes` method represents an unresolved result by NaNs.
+    pub fn checked_amplitudes(&self, unit: bool) -> Result<[C; 6], String> {
+        if let Some(guarded) = &self.guarded {
+            guarded.checked_amplitudes(unit)
+        } else {
+            Ok(self.amplitudes(unit))
+        }
+    }
+
     /// Construction CR count, max residual, max acceptance ratio, Taylor count,
     /// WKB count, and CR tolerance. Query-time fallback checks are not accumulated.
     pub fn diagnostics(&self) -> [f64; 6] {
@@ -437,7 +525,11 @@ impl Solution {
             self.cr.count as f64,
             self.cr.residual,
             self.cr.ratio,
-            (all.count() - nw) as f64,
+            if self.guarded.is_some() {
+                self.cr.count.saturating_sub(8) as f64
+            } else {
+                (all.count() - nw) as f64
+            },
             nw as f64,
             500. * EPS.powf(0.8),
         ]
@@ -449,6 +541,9 @@ impl Solution {
     pub fn boundary_determinant(&self, rho_h: C, rho_i: C) -> Result<C, String> {
         if !rho_h.finite() || !rho_i.finite() {
             return Err("reflection coefficients must be finite".into());
+        }
+        if let Some(guarded) = &self.guarded {
+            return guarded.boundary_determinant(rho_h, rho_i);
         }
         let a = self.basis(0, -O)?;
         let b = self.basis(1, -O)?;
@@ -464,6 +559,34 @@ impl Solution {
             -O,
         );
         Ok(factor * determinant(left, right))
+    }
+
+    /// Radial Green kernel for L_r G(r,r')=delta(r-r'), including Delta(r')^s.
+    ///
+    /// The guarded path combines wide-range factors before converting the
+    /// completed kernel to Float64. Its individual radial factors need not fit.
+    pub fn green_function(&self, r: f64, source_radius: f64) -> Result<C, String> {
+        let horizon = 1. + self.mode.kappa;
+        if !r.is_finite() || !source_radius.is_finite() || r <= horizon || source_radius <= horizon
+        {
+            return Err("Green-function radii must be finite and outside the horizon".into());
+        }
+        if let Some(guarded) = &self.guarded {
+            return guarded.green_function(r, source_radius);
+        }
+        let incoming = self.evaluate(r.min(source_radius), false)?[0];
+        let outgoing = self.evaluate(r.max(source_radius), false)?[3];
+        let amplitudes = self.checked_amplitudes(false)?;
+        let wronskian = I * self.mode.omega * 2. * amplitudes[0] * amplitudes[5];
+        if wronskian.abs() == 0. || !wronskian.finite() {
+            return Err("Green-function Wronskian is zero or nonfinite".into());
+        }
+        let delta = source_radius * source_radius - 2. * source_radius + self.mode.a.powi(2);
+        let value = incoming * outgoing * delta.powf(self.mode.s) / wronskian;
+        if !value.finite() {
+            return Err("Green function exceeds Float64 output range".into());
+        }
+        Ok(value)
     }
 
     /// Physical radial derivatives through order n (inclusive), for in=0/up=1.

@@ -404,3 +404,64 @@ end
     q = find_mode(-2, 2, 2, 0., 0.3737 - 0.089im; tol = 1e-9)
     @test q.omega ≈ 0.3736716844180418 - 0.0889623156889357im atol = 2e-7
 end
+
+@testset "Imaginary-frequency banks retain boundary solutions" begin
+    # References use 384/512 bits, different Frobenius orders and germ anchors;
+    # they do not come from matching the four approximate boundary bases.
+    references = (
+        (
+            -1e-6,
+            (
+                -7.909449745700112e87 - 1.3960796693653573e90im,
+                -5.198190631718942e89 - 6.974620879769266e91im,
+                -3.208437514259822e91 - 3.4756967294995033e93im,
+            ),
+        ),
+        (
+            1e-6,
+            (
+                -7.891378721344026e87 - 1.3961162106473174e90im,
+                -5.189149192630166e89 - 6.9748036007885e91im,
+                -3.2039250256545005e91 - 3.475787868784581e93im,
+            ),
+        ),
+    )
+    for (offset, expected) in references
+        sol = solve_radial(-2, 2, 2, 0.7, offset - 30im; lambda = 4)
+        @test sol isa GuardedRadialSolution
+        @test all(abs(a / b - 1) < 3e-13 for (a, b) in zip(radial(sol, :in, 5.), expected))
+        @test analyticity_report(sol).max_acceptance_ratio <= 1
+        @test eltype(radial_derivatives(sol, :in, 5., 4)) === ComplexF64
+    end
+    right = solve_radial(-2, 2, 2, 0.7, 1e-6 - 0.1im; lambda = 4)
+    left = solve_radial(-2, 2, 2, 0.7, -1e-6 - 0.1im; lambda = 4)
+    projective(a, b) = abs(a[1] * b[2] - a[2] * b[1]) / (norm(a[1:2]) * norm(b[1:2]))
+    @test projective(radial(right, :in, 5.), radial(left, :in, 5.)) < 1e-6
+    @test projective(radial(right, :up, 5.), radial(left, :up, 5.)) ≈ 0.01460536083 atol = 2e-10
+    @test isfinite(green_function(right, 3., 5.))
+    @test isfinite(boundary_determinant(right))
+    output = zeros(ComplexF64, 6, 3)
+    @test radial!(output, right, [10., 3., 5.]) === output
+    @test output[4:6, 3] == collect(radial(right, :up, 5.))
+    @test_throws DomainError radial(right, :in, 1.)
+    @test_throws ArgumentError solve_radial(-2, 2, 2, 0.7, 1e-6 - 0.1im; guard = :invalid)
+    @test_throws ConvergenceError JH.lateral_convert(Float64, (big"1e-320" + 0im,))
+    @test !JH.lateral_component_agreement((1., 1e-30), (1., 2e-30), 1e-13)
+end
+
+@testset "Extreme bank coefficients and exponent range" begin
+    # Independent C++ 1024/1536-bit real matching and Julia three-precision
+    # complex matching agree on these nonzero, widely separated coefficients.
+    sol = solve_radial(-2, 2, 2, 0.7, 1e-8 - 100im; lambda = 4)
+    co = connection_coefficients(sol)
+    @test co.infinity_in ≈ -3.7992276588895084 + 0.040173272764707627im rtol = 3e-13
+    @test co.horizon_in ≈ -8.570247579181822e-79 - 3.471250657856447e-78im rtol = 3e-13
+    @test all(isfinite, radial(sol, :in, 5.))
+    @test all(isfinite, radial(sol, :up, 5.))
+    @test_throws ConvergenceError radial(sol, :in, 10.)
+    @test_throws ConvergenceError radial(sol, :up, 10.)
+    @test isfinite(wronskian(sol, 10.))
+    @test wronskian(sol, 3.) == wronskian(sol, 5.)
+    @test isfinite(green_function(sol, 3., 3.))
+    @test_throws DomainError radial(sol, :in, 1 + sol.mode.kappa)
+end

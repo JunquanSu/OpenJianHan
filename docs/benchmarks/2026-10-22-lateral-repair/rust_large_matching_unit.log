@@ -1,0 +1,16 @@
+   Compiling jianghan-rust v0.1.0 (/Users/apple/Desktop/Project2/Jian_Han_julia/native/rust)
+    Finished `release` profile [optimized] target(s) in 3.18s
+     Running unittests src/lib.rs (native/rust/target/release/deps/jianghan_rust-025a1c9c86f8f156)
+
+running 2 tests
+test tests::large_lateral_green_survives_raw_state_overflow ... ok
+test tests::large_lateral_connections_against_two_complex_matches ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 31.71s
+
+     Running unittests src/benchmark.rs (native/rust/target/release/deps/jianghan_rust_benchmark-0453c89bb0983d4c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,14 @@
+Lateral-frequency accuracy summary
+
+cpp: 288 original/repaired component comparisons; maximum relative error 1.378710e+17 -> 0.000000e+00.
+rust: 288 original/repaired component comparisons; maximum relative error 1.843639e+17 -> 1.105921e-14.
+Native sweep: 9072 component records; statuses {'ok': 9072}.
+  cpp: maximum reference difference 3.506440e-14; scalar/batch difference 0.000000e+00.
+  rust: maximum reference difference 5.778383e-14; scalar/batch difference 0.000000e+00.
+Angular tails: 24 components; maximum relative error 1.106206e+09 -> 8.202960e-17.
+
+Zero recorded differences mean identical rounded outputs, not zero mathematical error.
+Cross-language agreement is a numerical comparison, not an interval certificate.
+Radial before/after panels stop at |Im(omega)|=10; the native sweep stops at 30.
+Angular |Im(c)|=100 is a different parameter from radial |Im(omega)|=100.
+No solver timings are interpreted as isolated performance measurements.

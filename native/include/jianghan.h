@@ -72,6 +72,12 @@ int jh_connection_condition(const void *handle, double *out);
  */
 int jh_boundary_determinant(const void *handle, double rho_h_re, double rho_h_im, double rho_inf_re,
                             double rho_inf_im, double *out);
+/* out[2]: complex radial Green function, Delta(rprime)^s*Rin(min)*Rup(max)/W.
+ * The guarded kernels combine their full-range internal states before narrowing;
+ * representable Green functions need not require representable individual R's.
+ * This additive symbol is optional when loading older libraries.
+ */
+int jh_green_function(const void *handle, double r, double rprime, double *out);
 /* Version and supported algorithms; borrowed immutable process-lifetime string. */
 const char *jh_version(void);
 #ifdef __cplusplus

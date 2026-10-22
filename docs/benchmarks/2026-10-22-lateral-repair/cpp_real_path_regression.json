@@ -1,0 +1,177 @@
+{
+  "baseline": "/private/tmp/cpp_before_lateral/native/build/libjianghan_cpp.dylib",
+  "baseline_version": "JiangHan C++ 0.2; independent Float64 Frobenius/asymptotic/Taylor/WKB; mandatory CR; native spectral angular LAPACK",
+  "baseline_sha256": "046a569c6ede1b95dadb69e59deee76b9c828deeeaf29c9c81c25730f80c1e64",
+  "current_sha256": "0b7972eca90b9732fbe2fad6cdb777414a01d0428b358ee0fa9b89ab55d2aa2b",
+  "backend_version": "JiangHan C++ 0.3; independent Float64 and guarded multiprecision lateral solver; mandatory CR; native spectral angular LAPACK",
+  "results": [
+    {
+      "mode": 1,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 2,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 3,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 4,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 5,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 6,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 7,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 8,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 9,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 10,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 11,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 12,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 13,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 14,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 15,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 16,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 17,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 18,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 19,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 20,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 24,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 25,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 26,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    },
+    {
+      "mode": 27,
+      "points": 1000,
+      "states_bitwise_equal": true,
+      "amplitudes_bitwise_equal": true,
+      "diagnostics_equal": true
+    }
+  ]
+}

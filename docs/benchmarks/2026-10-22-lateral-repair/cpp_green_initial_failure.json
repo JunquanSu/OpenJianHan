@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "e71f0889ab14fba7f0081317b13874040389b15ef43c0c5fca1e806f91f5da61",
+  "omega_re": -1e-08,
+  "omega_im": 100,
+  "lambda_re": 4,
+  "r": 10,
+  "rprime": 10,
+  "status": "explicit_convergence_rejection",
+  "error": "lateral Green function unresolved under independent precision/seed/truncation check",
+  "diagnosis": "The query lies beyond the old real infinity seed. Outward propagation of the recessive outgoing wave loses its boundary normalization. The accepted candidate relocates its Green-function infinity seed beyond the query and propagates inward with the unchanged CR/Taylor checks.",
+  "replacement_evidence": "cpp_green_large_fixture.json"
+}

@@ -53,6 +53,13 @@ int main() {
             std::cout << "r=" << radii[i] << " Rin=" << rin << " Rup=" << rup << '\n';
         }
 
+        // The kernel combines the two solutions before narrowing the Green
+        // value. This also handles a finite result whose separate factors
+        // would overflow or underflow the public Float64 state interface.
+        std::array<double, 2> green{};
+        check_status(jh_green_function(solver.get(), 10.0, 10.0, green.data()));
+        std::cout << "G(10,10)=" << std::complex<double>(green[0], green[1]) << '\n';
+
         std::array<double, 6> diagnostics{};
         check_status(jh_diagnostics(solver.get(), diagnostics.data()));
         std::cout << "Accepted CR checks: " << diagnostics[0]

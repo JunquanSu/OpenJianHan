@@ -104,6 +104,8 @@ struct LocalSeries{T <: AbstractFloat}
     evaluation_orders::Vector{Int}
 end
 
+boundary_neighborhood(basis, x) = min(abs(x), abs(1 - x)) / 2
+
 function LocalSeries{T}(kind, coefficients, exponent, exponential, radius, residual) where {T}
     radii = T[]
     orders = Int[]
@@ -310,7 +312,7 @@ function phase_prefactor(σ, ρ, η, x)
         # Keep the wide-exponent safety of the original MPFR path for extreme
         # inputs; normal exterior modes use fixed-size double-double numbers.
         if !all(isfinite, (a, b, c)) || !(1e-150 < abs(x) < 1e150)
-            return setprecision(BigFloat, 128) do
+            return with_bigfloat_precision(128) do
                 zb = Complex{BigFloat}(x)
                 ComplexF64(
                     exp(

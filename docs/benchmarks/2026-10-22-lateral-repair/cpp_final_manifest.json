@@ -1,0 +1,73 @@
+{
+  "platform": "macOS-15.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "final_library": "native/build/libjianghan_cpp.dylib",
+  "final_library_sha256": "0b7972eca90b9732fbe2fad6cdb777414a01d0428b358ee0fa9b89ab55d2aa2b",
+  "final_debug_library_sha256": "6f779551c8b880e4c7cb2ce1899388f5ec38804630669efe511e5a4846454c8b",
+  "source_sha256": {
+    "native/cpp/README.md": "b80b251e3f26038c53342576fd839f53bd3ea285b86f4f0f1890ab2f57adb2a1",
+    "native/cpp/benchmark.cpp": "806561307d2646e11cb36070ef21685b17a09ef1a2f8d1c8ece7f33d9e39c001",
+    "native/cpp/build.sh": "e22778804db0dd693d3873d479ebc3e1c3cd37a8a677fda93336a56eef213cb8",
+    "native/cpp/detail/analyticity.hpp": "87ecd4ff9c3c753bae12a81737aae8c40e113754eb0770d283e9e64d53b92cf3",
+    "native/cpp/detail/angular.hpp": "ffea5113910e1775ccb9a785fda8962322b9e2ca9e91408d1530c60b54f6b7b2",
+    "native/cpp/detail/boundary_series.hpp": "0b85b1a6dab7c79144ae1fa1f0709f580242e14515aaee437cd223f8862850ac",
+    "native/cpp/detail/guarded_phase.hpp": "3ab50574b9dd4565e151361e903aec95cfcd21563799f2fffbe736ee78e9fec8",
+    "native/cpp/detail/lateral_continuation.hpp": "a0a55e1daa667a28eb8446e6939678fb2e6f242fa757658670f2ded2b2cac774",
+    "native/cpp/detail/numeric_types.hpp": "bf6e214039503f2cd96ae2d6d7485340f08140b41d6c669ac653a1a20fd36983",
+    "native/cpp/detail/patches.hpp": "417ba0f18f4eb4b8be9668d072a5898d3af51b7de7d5a995a0acbb63d7ec4299",
+    "native/cpp/detail/phase_log_centers.hpp": "f8b341a0fd97b57e568779e3495d5f598c61b4029881d0b3fb28f5f0e1d77056",
+    "native/cpp/detail/polynomials.hpp": "9af35ed0fb864289ffbeb81bb4322ddb61c3a0d9cb2d95945328cfbf1c47e3e9",
+    "native/cpp/detail/radial_equation.hpp": "533dff1d3dcb3a0fb818d11e3e5c590326670895fe08e79144edebc537a4de62",
+    "native/cpp/detail/radial_solver.hpp": "57e5a1fb1aaeb48f7688bc5a73fdbb71238f53e26b96a583c79867d51ab5f77a",
+    "native/cpp/detail/wide_lateral_solver.hpp": "ae502f4307d5e4fb96efb676c91c114f02f4ab808ed7309445627450ecff4d65",
+    "native/cpp/detail/wkb.hpp": "7d729a23cc4093ed92ef3248064c89f79a139e8653a20f1fc829999725d760e8",
+    "native/cpp/example.cpp": "47187cb47f8d11f00572854172ed1d380b271e21753b4bd611dee970d6ff2b8e",
+    "native/cpp/jianghan.cpp": "b819cea07ded98b682eef686ed41084b6d8b7a4055e8085dbda7796f82f9fef6",
+    "native/cpp/test.cpp": "9734d0dec676837ad7beb0ea5d8a9d30209e687a0366134bf8f6c05738604e05",
+    "native/cpp/test_phase.cpp": "555fbfcb9c695c50f2b02380c9e7cafbb2d0df694bcde99b85aace44dfd33ec6",
+    "native/include/jianghan.h": "9de5d8cb92ec9ad4e9dd298b3eff768ac5d5b381b2d90cadfdbc77e0bc32c6a0",
+    "validation/cpp_green_fixture.py": "e89f27ac27e91eede2353184c95cbe6a2864c3e97a6c5059c579d9f4ef6779af",
+    "validation/cpp_lateral_frobenius.cpp": "8921a9567f0422ba5e954c9adddd8ac730e55ba310b035dc40d57ae338e1151c",
+    "validation/cpp_lateral_germ_check.cpp": "e04b4319be3f119d24788e6acaa4e4b1c4578244b40d47f4f3aed753541767f6",
+    "validation/cpp_lateral_regression.py": "a2f2ffc958316e747164e92abb438196c38aad3ba88c78c4c6cbfb21b00f5e7b",
+    "validation/cpp_lateral_repair.py": "ea2f53dc32711a12fc74baa7c9b6f4670a4de4cf190de01e318806ef4b83083d",
+    "validation/cpp_lateral_wide_check.cpp": "862d5c6516fee4e835f73b4bf81d65abcced4cfe822a82cf54f02317c09040d8"
+  },
+  "artifacts_sha256": {
+    "cpp_sweep.jsonl": "f23c98e598f02687bdc7de5cc24aa305722a805b97c2a52f9ba2b9706d54591e",
+    "cpp_sweep_metadata.json": "67ed0594ceb7919bb7ddd803a0a19aa51e88df6e8d934d2decb626f7eec5e2b4",
+    "cpp_sweep_summary.json": "e13c565e0e1066d96cde0ed250541384f9571bcf8c6f6f29f9447e7cc5cafee4",
+    "cpp_horizon_reference_comparison.csv": "470f394101d674dbc244d5b8f58afb8c3c79e6b9005f44ff849e5b7764c1197e",
+    "cpp_julia_sweep_comparison.csv": "f92f49cdef256e2728945e32c842973c2cc9fcc28d03c9769329f244d3da9905",
+    "cpp_pre_rounding_large_final.jsonl": "bc2bbee0de3e18be052b3c04af34240dda08b6725087e4262001dff00866a175",
+    "cpp_pre_rounding_large_final_metadata.json": "71e7dc4280e48ca1adb76c797108ab8a2dc8e22cb2efe25b4f29a75d4c4116e4",
+    "cpp_large_summary.json": "5ba5c82bc349b0c5e464aa9b6a2830c202dd4f7caa5b1e347c76ee558832fa13",
+    "cpp_large_connection_reference.csv": "3329f82388a03c45486f159ea8eec9e0301059953238dac753d06de98ae9bc45",
+    "cpp_output_rounding_certificate.json": "fac91926a0202d1b9b64c3243bdaba4989620c956e996a6d8459bbc8f138bf25",
+    "cpp_green_large_fixture.json": "de1b91b1532708684cd476242ecaa9c9b46f7c18b2eb0a100d3cabe4da975698",
+    "cpp_green_initial_failure.json": "58ec0972ac4864f601482a81d1a5891339bd842805ec99032465f6285cecc07c",
+    "cpp_legacy_validation.csv": "a75a5815161ee63e67c0c84a3d66cb5b889248e19e862d3208649e9ad4f2d313",
+    "cpp_real_path_regression.json": "31f20c630601138bcf9115c85ef3f196875fbd1a86f73f5d9b9a0f2fbc9b8a95",
+    "cpp_regression.log": "2805fbffc428fecbce8186bd6842f52b4fc281ed6a2f0ee58c41d20520c09fd1",
+    "cpp_atomic_build_check.json": "0aa8875b3a8b3de641ae1b3ce59f976547e5713f86f92e8271e45c4453b09072"
+  },
+  "validation": {
+    "release_selftest": "Passed after final Green reseeding, including CR rejection, GSN, lateral \u00b130 fixtures, final rounding and ordinary native Green.",
+    "legacy_python_suite": "Four tests passed, covering frozen 27-mode states, derivatives, angular, amplitudes, Green, QNM and API lifetime/error checks.",
+    "real_path": "24 modes \u00d71000 radii \u00d76 complex state components, amplitudes and CR diagnostics bitwise identical to separately compiled pre-repair commit 8a50fb0255dfb767331cff10037c986b1875add9.",
+    "debug": "Full Debug selftest passed before output-rounding/additive-Green changes; final Debug build, targeted rounding selftest and complete standalone real-frequency example including native Green passed afterward.",
+    "format": "clang-format 17 dry-run and Black 23.11 check passed.",
+    "atomic_library_replacement": "Shell syntax and isolated mock-compiler check passed: successful same-directory rename preserves the previously open image; failed linking leaves the old library unchanged; final macOS install_name retained. Frozen numerical binaries were not rebuilt for this delivery-only script change."
+  },
+  "evidence_versions": {
+    "full_192_mode_sweep": "Library 1a90b4ff1f63d588e13377055b2c4313f758258c21108a062903c68bef8f1a2d includes final rounding checks; all returned states, amplitudes, connections and diagnostics equal the previous completed sweep. Additive Green was built afterward without changing existing evaluation arithmetic.",
+    "extended_100": "Eight \u00b1100 modes were computed with b0be3120bbcde95c0f596ed776d2651b2d10ca584bd8cbbfc25651ded3af6b4b, before output-rounding/additive-Green changes; all accepted outputs have normal components and satisfy the documented binary64 rounding margin.",
+    "final_green": "Final-image +100i G(10,10) fixture matches the independent Julia reference bit for bit while raw state evaluation explicitly rejects range overflow."
+  },
+  "limits": [
+    "Exact imaginary-axis values are outside this lateral-limit guarantee.",
+    "Raw Float64 output outside range or insufficient relative rounding precision raises an error.",
+    "The guarded complex path is substantially more expensive; recorded diagnostic times are not isolated performance benchmarks.",
+    "Evidence establishes the listed grids and references, not every complex frequency or Kerr parameter."
+  ]
+}

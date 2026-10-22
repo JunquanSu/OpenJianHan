@@ -1,0 +1,8 @@
+{
+  "method": "Mock compiler in an isolated temporary repository; no numerical kernel rebuild or benchmark.",
+  "atomic_replacement_preserves_open_old_image": true,
+  "macos_install_name_uses_final_library_path": true,
+  "failed_link_preserves_previous_library": true,
+  "temporary_files_cleaned": true,
+  "build_script_sha256": "e22778804db0dd693d3873d479ebc3e1c3cd37a8a677fda93336a56eef213cb8"
+}

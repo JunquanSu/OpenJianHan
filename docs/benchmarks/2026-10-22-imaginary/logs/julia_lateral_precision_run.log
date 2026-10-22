@@ -1,0 +1,8 @@
+julia_lateral_precision_001: omega=+0.0001-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_002: omega=-0.0001-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_003: omega=+1e-06-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_004: omega=-1e-06-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_005: omega=+0.0001-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_006: omega=-0.0001-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_007: omega=+1e-06-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_lateral_precision_008: omega=-1e-06-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation

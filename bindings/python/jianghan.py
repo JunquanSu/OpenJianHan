@@ -34,6 +34,50 @@ _DIAGNOSTIC_FIELDS = (
 _RadialBuffer = ct.c_double * 12
 
 
+def _guarded_frequency(omega):
+    return (
+        omega.real != 0
+        and omega.imag != 0
+        and (abs(omega.real) <= abs(omega.imag) / 4 or abs(omega) < 0.01)
+    )
+
+
+def _scaled_ratio(numerators, denominators=()):
+    """Multiply normalized complex mantissas; restore the binary exponent once."""
+    mantissa, exponent = 1 + 0j, 0
+    for values, inverse in ((denominators, True), (numerators, False)):
+        for value in values:
+            value = complex(value)
+            scale = max(abs(value.real), abs(value.imag))
+            if not math.isfinite(scale):
+                raise ConvergenceError("nonfinite Green-function factor")
+            if scale == 0:
+                if inverse:
+                    raise ConvergenceError("Green function pole")
+                return 0j
+            _, shift = math.frexp(scale)
+            normalized = complex(
+                math.ldexp(value.real, -shift), math.ldexp(value.imag, -shift)
+            )
+            mantissa = mantissa / normalized if inverse else mantissa * normalized
+            exponent += -shift if inverse else shift
+            _, shift = math.frexp(max(abs(mantissa.real), abs(mantissa.imag)))
+            mantissa = complex(
+                math.ldexp(mantissa.real, -shift), math.ldexp(mantissa.imag, -shift)
+            )
+            exponent += shift
+    try:
+        result = complex(
+            math.ldexp(mantissa.real, exponent), math.ldexp(mantissa.imag, exponent)
+        )
+    except OverflowError as error:
+        raise ConvergenceError("physical result exceeds output range") from error
+    scale = max(abs(result.real), abs(result.imag))
+    if scale == 0 or math.ulp(scale) > 1e-13 * scale:
+        raise ConvergenceError("physical result cannot meet Float64 output precision")
+    return result
+
+
 def _indices(s, l, m):
     if not all(isinstance(v, (int, np.integer)) for v in (s, l, m)):
         raise ValueError("s, l, m must be integers")
@@ -159,6 +203,11 @@ class Library:
                 ct.c_int,
             ),
         }
+        if hasattr(lib, "jh_green_function"):
+            signatures["jh_green_function"] = (
+                [ct.c_void_p, ct.c_double, ct.c_double, ptr],
+                ct.c_int,
+            )
         for name, (args, result) in signatures.items():
             function = getattr(lib, name)
             function.argtypes, function.restype = args, result
@@ -423,13 +472,38 @@ class Solution:
 
     def wronskian(self, r):
         """Evaluate Delta**(s+1) * (Rin*Rup' - Rin'*Rup) using r derivatives."""
+        if _guarded_frequency(self.omega):
+            kappa = math.sqrt((1 - self.a) * (1 + self.a))
+            rplus = 1 + kappa
+            if not math.isfinite(r) or r <= rplus:
+                raise ValueError("radial evaluation requires finite r > rplus")
+            # Wpaper=-(2kappa)^(2s+1)*Nh*Ni*Dunit. The frequency phases
+            # in Nh*Ni cancel analytically, before any Float64 conversion.
+            phase = -self.m * self.a / (2 * rplus) * (2 * math.log(kappa) + rplus)
+            factor = -complex(math.cos(phase), math.sin(phase))
+            return _scaled_ratio(
+                ((2 * kappa) ** (6 * self.s + 2), factor, self.boundary_determinant())
+            )
         ri, di, _, ru, du, _ = self.evaluate(r)
         kappa = math.sqrt((1 - self.a) * (1 + self.a))
         delta = (r - 1 - kappa) * (r - 1 + kappa)
         return delta ** (self.s + 1) * (ri * du - di * ru)
 
     def green_function(self, r, rprime):
-        """Evaluate the radial Green function normalized by the Abel Wronskian."""
+        """Evaluate G, combining full-range native states before output conversion."""
+        if hasattr(self.library.dll, "jh_green_function"):
+            output = (ct.c_double * 2)()
+            self.library.check(
+                self.library.dll.jh_green_function(self._alive(), r, rprime, output)
+            )
+            return complex(output[0], output[1])
+        if _guarded_frequency(self.omega):
+            w = self.wronskian(min(r, rprime))
+            ri = self.evaluate(min(r, rprime))[0]
+            ru = self.evaluate(max(r, rprime))[3]
+            kappa = math.sqrt((1 - self.a) * (1 + self.a))
+            delta = (rprime - 1 - kappa) * (rprime - 1 + kappa)
+            return _scaled_ratio((delta**self.s, ri, ru), (w,))
         amp = self.amplitudes()
         w = 2j * self.omega * amp["Binc"] * amp["Ctrans"]
         if w == 0:

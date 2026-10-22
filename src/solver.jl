@@ -255,6 +255,8 @@ struct RadialSolution{T <: AbstractFloat, I}
     seeds::NTuple{4, Tuple{Complex{T}, NTuple{3, Complex{T}}}}
     match::T
     connection::NTuple{4, Complex{T}}
+    connection_point::Complex{T}
+    connection_states::NTuple{4, NTuple{2, Complex{T}}}
     # Construction settings and mandatory analyticity diagnostics.
     tolerance::T
     order::Int
@@ -292,21 +294,42 @@ solve_radial(s, l, m, a, ω; lambda = nothing, kwargs...) =
 function solve_radial(
     p::TeukolskyMode{T};
     tol = T(1e-13),
-    match_x = -1,
+    match_x = nothing,
     order = 40,
     infinity = :auto,
     high_frequency = true,
     max_steps = 20000,
     low_frequency_bits = 192,
+    low_frequency_order = 40,
+    low_frequency_tolerance = nothing,
+    infinity_max_order = nothing,
     cr_tol = nothing,
+    guard = :auto,
 ) where {T}
     tol = T(tol)
-    xm = T(match_x)
+    xm = T(isnothing(match_x) ? (lateral_frequency(p.omega) ? -0.5 : -1) : match_x)
     0 < tol < 1 || throw(ArgumentError("tol must lie in (0,1)"))
     tol >= 10eps(T) ||
         throw(ArgumentError("tol is below working precision; use BigFloat inputs"))
     isfinite(xm) && xm < 0 || throw(DomainError(xm, "match_x must be finite and negative"))
     order >= 12 || throw(ArgumentError("order must be at least 12"))
+    guard in (:auto, :off) || throw(ArgumentError("guard must be :auto or :off"))
+    if guard == :auto && T === Float64 && lateral_frequency(p.omega)
+        return guarded_radial(
+            p;
+            tol,
+            match_x = xm,
+            order,
+            infinity,
+            high_frequency,
+            max_steps,
+            low_frequency_bits,
+            low_frequency_order,
+            low_frequency_tolerance,
+            infinity_max_order,
+            cr_tol,
+        )
+    end
     infinity in (:auto, :asymptotic, :hypergeometric) ||
         throw(ArgumentError("invalid infinity method"))
     method =
@@ -318,13 +341,35 @@ function solve_radial(
     localtol = max(tol / 100, 10eps(T))
     crtol = isnothing(cr_tol) ? 500eps(T) ^ (T(4) / 5) : T(cr_tol)
     crtol > 0 || throw(ArgumentError("cr_tol must be positive"))
-    h = (
-        horizon_series(p, :in; order, tol = localtol),
-        horizon_series(p, :out; order, tol = localtol),
-    )
+    h = if lateral_frequency(p.omega)
+        # Start from a converged analytic germ inside its unit disc. Starting
+        # much closer to the horizon amplifies a spurious Frobenius branch on
+        # the lower bank, even when every local ODE and CR check passes.
+        (
+            lateral_horizon_series(p, :in; tol = localtol),
+            lateral_horizon_series(p, :out; tol = localtol),
+        )
+    else
+        (
+            horizon_series(p, :in; order, tol = localtol),
+            horizon_series(p, :out; order, tol = localtol),
+        )
+    end
+    infinity_order =
+        isnothing(infinity_max_order) ?
+        (lateral_frequency(p.omega) && abs(imag(p.omega)) > 40 ? 512 : 180) : infinity_max_order
     ii =
-        method == :hypergeometric ? low_frequency_pair(p; bits = low_frequency_bits) :
-        (infinity_series(p, :in; tol = localtol), infinity_series(p, :out; tol = localtol))
+        method == :hypergeometric ?
+        low_frequency_pair(
+            p;
+            bits = low_frequency_bits,
+            N = low_frequency_order,
+            cf_tol = low_frequency_tolerance,
+        ) :
+        (
+            infinity_series(p, :in; tol = localtol, max_order = infinity_order),
+            infinity_series(p, :out; tol = localtol, max_order = infinity_order),
+        )
     patches = Vector{Patch{T}}[]
     seeds = Tuple{Complex{T}, NTuple{3, Complex{T}}}[]
     states = NTuple{2, Complex{T}}[]
@@ -344,20 +389,27 @@ function solve_radial(
             -ii[j - 2].radius
         # Complex-ray initialization keeps infinity waves oscillatory. Continue in
         # the same analytic sector to the real exterior. Real frequencies stay real.
-        if j > 2 && method == :asymptotic && !iszero(imag(p.omega))
-            angle = atan(imag(p.omega), abs(real(p.omega)))
-            start = Complex{T}(start) * exp(-im * sign(real(p.omega)) * angle)
+        # The upper-half-plane outgoing wave has an unambiguous decaying
+        # real-axis germ. Keeping its path real also gives stable cached queries.
+        stable_real_outgoing = j == 4 && imag(p.omega) > 0 && lateral_frequency(p.omega)
+        if j > 2 && method == :asymptotic && !iszero(imag(p.omega)) && !stable_real_outgoing
+            if lateral_frequency(p.omega)
+                start = balanced_infinity_seed(p, abs(start))
+            else
+                angle = atan(imag(p.omega), abs(real(p.omega)))
+                start = Complex{T}(start) * exp(-im * sign(real(p.omega)) * angle)
+            end
         end
         x0 = Complex{T}(start)
         initial = Tuple(Complex{T}.(series_value(localbasis, x0)))
-        all(isfinite, initial) ||
-            throw(ConvergenceError("boundary seed overflow; use higher precision"))
+        all(isfinite, initial) && maximum(abs, initial) > 0 ||
+            throw(ConvergenceError("boundary seed overflow or underflow; use higher precision"))
         cr = check_local_analyticity(
             p,
             z -> series_value(localbasis, z),
             x0,
             initial,
-            min(abs(x0), abs(1 - x0)) / 2;
+            boundary_neighborhood(localbasis, x0);
             tol = crtol,
             scalar = z -> series_scalar(localbasis, z),
         )
@@ -373,7 +425,7 @@ function solve_radial(
                 z -> series_value(localbasis, z),
                 x0,
                 initial,
-                min(abs(x0), abs(1 - x0)) / 2;
+                boundary_neighborhood(localbasis, x0);
                 tol = crtol,
                 scalar = z -> series_scalar(localbasis, z),
             )
@@ -405,18 +457,43 @@ function solve_radial(
                 end
             end
         end
-        path, st, nw, cr = continue_path(
-            p,
-            x0,
-            initial,
-            xm;
-            tol = localtol,
-            order,
-            high_frequency,
-            max_steps,
-            cr_tol = crtol,
-            wkb_data,
-        )
+        path, st, nw, cr =
+            if j <= 2 && lateral_frequency(p.omega) && abs(xm) <= localbasis.radius
+                value = Tuple(Complex{T}.(series_value(localbasis, complex(xm))))
+                check = check_local_analyticity(
+                    p,
+                    z -> series_value(localbasis, z),
+                    complex(xm),
+                    value,
+                    boundary_neighborhood(localbasis, complex(xm));
+                    tol = crtol,
+                    scalar = z -> series_scalar(localbasis, z),
+                )
+                check.passed || throw(ConvergenceError("matching horizon germ failed CR check"))
+                (
+                    Patch{T}[],
+                    (value[1], value[2]),
+                    0,
+                    (
+                        checks = 1,
+                        max_residual = T(check.residual),
+                        max_acceptance_ratio = T(check.acceptance_ratio),
+                    ),
+                )
+            else
+                continue_path(
+                    p,
+                    x0,
+                    initial,
+                    xm;
+                    tol = localtol,
+                    order,
+                    high_frequency,
+                    max_steps,
+                    cr_tol = crtol,
+                    wkb_data,
+                )
+            end
         push!(patches, path)
         push!(seeds, (x0, initial))
         push!(states, st)
@@ -425,9 +502,34 @@ function solve_radial(
         cr_max = max(cr_max, cr.max_residual)
         cr_ratio = max(cr_ratio, cr.max_acceptance_ratio)
     end
-    hin, hout, iin, iout = states
+    connection_point = complex(xm)
+    matched_states = Tuple(states)
+    if lateral_frequency(p.omega) && imag(p.omega) < -40
+        # A real overlap can make a tiny reflected amplitude a difference of
+        # nearly parallel states. Move only the connection calculation into
+        # the same bank's complex overlap; physical query paths stay unchanged.
+        try
+            connection_point, matched_states, extra_cr = lateral_connection_states(
+                p,
+                h,
+                ii,
+                seeds;
+                tol = localtol,
+                order,
+                cr_tol = crtol,
+                max_steps,
+            )
+            cr_count += extra_cr.checks
+            cr_max = max(cr_max, extra_cr.max_residual)
+            cr_ratio = max(cr_ratio, extra_cr.max_acceptance_ratio)
+        catch exception
+            exception isa ConvergenceError || rethrow()
+            @debug "Complex overlap unavailable; retain independently checked real overlap" exception
+        end
+    end
+    hin, hout, iin, iout = matched_states
     I(a, b) = a[1] * b[2] - a[2] * b[1]
-    factor = iota(p, complex(xm))
+    factor = iota(p, connection_point)
     # x<0, d/dx log(-x)=1/x: both printed constants (48–49) need a minus sign.
     Wh = -(p.s + im * (p.epsilon + p.tau))
     Wi = -2im * p.epsilon * p.kappa
@@ -472,6 +574,8 @@ function solve_radial(
         Tuple(seeds),
         xm,
         co,
+        connection_point,
+        matched_states,
         tol,
         order,
         high_frequency,
@@ -604,6 +708,18 @@ end
 # coefficients would combine two much larger, nearly opposite basis values.
 function physical_state(sol::RadialSolution{T}, branch, x)::NTuple{3, Complex{T}} where {T}
     branch in (:in, :up) || throw(ArgumentError("radial branch must be :in or :up"))
+    if branch == :up &&
+       imag(sol.mode.omega) > 0 &&
+       lateral_frequency(sol.mode.omega) &&
+       isnothing(covering_physical_patch(sol, 4, x))
+        return lateral_upgoing_state(sol, x)
+    end
+    if lateral_frequency(sol.mode.omega)
+        # Boundary-defined states remain authoritative near a Stokes line.
+        # A matched combination of nearly parallel auxiliary bases can satisfy
+        # the ODE and CR while losing the requested boundary normalization.
+        return to_radial(sol.mode, complex(x), basis_value(sol, branch == :in ? 1 : 4, x))
+    end
     j = branch == :in ? 1 : 4
     if T === Float64 && sol.infinity_method == :asymptotic && x <= sol.match
         ii, oo = sol.infinity
@@ -708,6 +824,9 @@ function covering_physical_patch(sol, j, x)
 end
 
 function physical_state_pair(sol::RadialSolution{T}, x) where {T}
+    if lateral_frequency(sol.mode.omega)
+        return physical_state(sol, :in, x), physical_state(sol, :up, x)
+    end
     # Preserve the scalar boundary-first choice, including query truncation
     # and its guard-precision phase evaluation.
     boundary =

@@ -2,7 +2,7 @@
 
 use crate::complex::{real, C, EPS, I, O, Z};
 use crate::polynomial::{ordinary_series, poly_mul, poly_roots, poly_shift, scalar_series, State};
-use crate::precision::phase;
+use crate::precision::{log_phase, phase, WideComplex};
 
 /// Validated Kerr mode and coefficients reused by every local expansion.
 ///
@@ -32,6 +32,20 @@ pub(crate) struct RadialMode {
 }
 
 impl RadialMode {
+    /// Restore a factored P amplitude only after combining it with the physical
+    /// transformation. This avoids both underflowing P and overflowing T.
+    pub(crate) fn radial_scaled(&self, x: C, v: State, scale: WideComplex) -> State {
+        let aa = real(-self.s) - I * (self.epsilon + self.tau) / 2.;
+        let bb = I * (self.epsilon - self.tau) / 2.;
+        let f = (log_phase(I * self.epsilon * self.kappa, aa, bb, x) + scale).exp();
+        let ld = I * self.epsilon * self.kappa + aa / x - bb / (O - x);
+        let l2 = -aa / (x * x) - bb / ((O - x) * (O - x));
+        [
+            f * v[0],
+            -f * (v[1] + ld * v[0]) / (2. * self.kappa),
+            f * (v[2] + ld * v[1] * 2. + (ld * ld + l2) * v[0]) / (4. * self.kappa * self.kappa),
+        ]
+    }
     pub(crate) fn new(s: i32, l: i32, m: i32, a: f64, w: C, lambda: C) -> Result<Self, String> {
         if l < s.abs()
             || m.abs() > l

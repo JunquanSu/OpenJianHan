@@ -1,0 +1,16 @@
+julia_precision_001: omega=+0+0.001i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_002: omega=+0+0.001i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_003: omega=+0-0.001i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_004: omega=+0-0.001i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_005: omega=+0+0.1i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_006: omega=+0+0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_007: omega=+0-0.1i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_008: omega=+0-0.1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_009: omega=+0+1i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_010: omega=+0+1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_011: omega=+0-1i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_012: omega=+0-1i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_013: omega=+0+10i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_014: omega=+0+10i asymptotic, bits=192: returned_checks_pass at radial_evaluation
+julia_precision_015: omega=+0-10i asymptotic, bits=53: returned_checks_pass at radial_evaluation
+julia_precision_016: omega=+0-10i asymptotic, bits=192: returned_checks_pass at radial_evaluation

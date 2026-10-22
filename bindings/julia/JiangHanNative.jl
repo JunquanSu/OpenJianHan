@@ -2,7 +2,8 @@
 Optional Julia interface to the independent C++/Rust C ABI.
 
 Load with `include("bindings/julia/JiangHanNative.jl")` in this project's Julia
-environment. Both backends use Float64; use JiangHan itself for BigFloat/MST.
+environment. Public values use Float64; protected complex frequencies use
+internal guard precision. Use JiangHan itself for user-selected BigFloat/MST.
 See `docs/native_interfaces.md` for usage and memory-layout contracts.
 """
 module JiangHanNative
@@ -24,6 +25,7 @@ export NativeLibrary,
     connection_condition,
     boundary_determinant,
     find_mode,
+    wronskian,
     green_function
 
 """
@@ -48,6 +50,7 @@ struct NativeLibrary
     connections::Ptr{Cvoid}
     condition::Ptr{Cvoid}
     determinant::Ptr{Cvoid}
+    green::Ptr{Cvoid}
     version::String
 end
 
@@ -76,6 +79,7 @@ function NativeLibrary(backend::Symbol = :cpp; path = nothing)
         symbol(:jh_connections),
         symbol(:jh_connection_condition),
         symbol(:jh_boundary_determinant),
+        Libdl.dlsym_e(handle, :jh_green_function),
         unsafe_string(ccall(symbol(:jh_version), Cstring, ())),
     )
 end
@@ -369,8 +373,87 @@ function boundary_determinant(sol::NativeSolution; rho_h = 0, rho_inf = 0)
     )
     out[]
 end
+native_lateral_frequency(omega) =
+    !iszero(real(omega)) &&
+    !iszero(imag(omega)) &&
+    (abs(real(omega)) <= abs(imag(omega)) / 4 || abs(omega) < 0.01)
+
+function scaled_native_ratio(numerators, denominators = ())
+    mantissa = 1.0 + 0im
+    exponent = 0
+    for (values, inverse) in ((denominators, true), (numerators, false))
+        for value in values
+            value = ComplexF64(value)
+            scale = max(abs(real(value)), abs(imag(value)))
+            isfinite(scale) || error("nonfinite Green-function factor")
+            if iszero(scale)
+                inverse && error("Green function pole")
+                return 0.0 + 0im
+            end
+            _, shift = frexp(scale)
+            normalized = complex(ldexp(real(value), -shift), ldexp(imag(value), -shift))
+            mantissa = inverse ? mantissa / normalized : mantissa * normalized
+            exponent += inverse ? -shift : shift
+            _, shift = frexp(max(abs(real(mantissa)), abs(imag(mantissa))))
+            mantissa = complex(ldexp(real(mantissa), -shift), ldexp(imag(mantissa), -shift))
+            exponent += shift
+        end
+    end
+    result = complex(ldexp(real(mantissa), exponent), ldexp(imag(mantissa), exponent))
+    scale = max(abs(real(result)), abs(imag(result)))
+    isfinite(result) && scale > 0 && eps(scale) <= 1e-13 * scale ||
+        error("physical result cannot meet Float64 output precision")
+    result
+end
+
+"""Abel Wronskian, using the validated native determinant near imaginary banks."""
+function wronskian(sol::NativeSolution, r)
+    p = sol.mode
+    isfinite(r) && r > 1 + p.kappa || throw(DomainError(r, "requires finite r > rplus"))
+    if native_lateral_frequency(p.omega)
+        rp = 1 + p.kappa
+        phase = -p.m * p.a / (2rp) * (2log(p.kappa) + rp)
+        return scaled_native_ratio((
+            (2p.kappa) ^ (6p.s + 2),
+            -cis(phase),
+            boundary_determinant(sol),
+        ))
+    end
+    ri, di, _, ru, du, _ = evaluate(sol, r)
+    delta = (r - 1 - p.kappa) * (r - 1 + p.kappa)
+    delta ^ (p.s + 1) * (ri * du - di * ru)
+end
+
 """Evaluate the radial Green function normalized by the Abel Wronskian."""
 function green_function(sol::NativeSolution, r, rprime)
+    if sol.library.green != C_NULL
+        out = Ref{ComplexF64}()
+        GC.@preserve sol check_status(
+            sol.library,
+            ccall(
+                sol.library.green,
+                Cint,
+                (Ptr{Cvoid}, Cdouble, Cdouble, Ref{ComplexF64}),
+                require_open_handle(sol),
+                r,
+                rprime,
+                out,
+            ),
+        )
+        return out[]
+    end
+    if native_lateral_frequency(sol.mode.omega)
+        w = wronskian(sol, min(r, rprime))
+        delta = (rprime - 1 - sol.mode.kappa) * (rprime - 1 + sol.mode.kappa)
+        return scaled_native_ratio(
+            (
+                delta ^ sol.mode.s,
+                evaluate(sol, min(r, rprime))[1],
+                evaluate(sol, max(r, rprime))[4],
+            ),
+            (w,),
+        )
+    end
     amp = amplitudes(sol)
     wronskian = 2im * sol.mode.omega * amp.Binc * amp.Ctrans
     iszero(wronskian) && error("Green function pole")

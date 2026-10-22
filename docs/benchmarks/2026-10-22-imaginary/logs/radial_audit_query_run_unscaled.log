@@ -1,0 +1,35 @@
+Query audit completed: omega=0.0 + 5.0im, WKB=true
+Query audit completed: omega=0.0 + 10.0im, WKB=true
+Query audit completed: omega=0.0 + 30.0im, WKB=false
+Query audit failed for (30.0, true): Main.RadialQueryAudit.JiangHan.ConvergenceError("singular matching basis")
+Stacktrace:
+  [1] match_two_states(a::Tuple{ComplexF64, ComplexF64, ComplexF64}, b::Tuple{ComplexF64, ComplexF64, ComplexF64}, y::Tuple{ComplexF64, ComplexF64})
+    @ Main.RadialQueryAudit.JiangHan /var/folders/gr/bfvgb0gs37d17fknpgdq_wt80000gn/T/jl_RcCi7T/solver.jl:100
+  [2] continue_path(p::Main.RadialQueryAudit.JiangHan.TeukolskyMode{Float64}, x0::ComplexF64, state::Tuple{ComplexF64, ComplexF64, ComplexF64}, target::Float64; tol::Float64, order::Int64, high_frequency::Bool, max_steps::Int64, cr_tol::Float64, wkb_data::Nothing)
+    @ Main.RadialQueryAudit.JiangHan /var/folders/gr/bfvgb0gs37d17fknpgdq_wt80000gn/T/jl_RcCi7T/solver.jl:166
+  [3] invokelatest(::Any, ::Any, ::Vararg{Any}; kwargs::@Kwargs{tol::Float64, order::Int64, high_frequency::Bool, cr_tol::Float64})
+    @ Base ./essentials.jl:1057
+  [4] latest(::Function, ::Main.RadialQueryAudit.JiangHan.TeukolskyMode{Float64}, ::Vararg{Any}; kwargs::@Kwargs{tol::Float64, order::Int64, high_frequency::Bool, cr_tol::Float64})
+    @ Main ~/Desktop/Project2/Jian_Han_julia/validation/radial_branch_probe.jl:142
+  [5] query_route_audit(io::IOStream, implementation::Module, magnitude::Float64, high_frequency::Bool)
+    @ Main ~/Desktop/Project2/Jian_Han_julia/validation/radial_branch_probe.jl:179
+  [6] (::var"#26#28"{Module})(io::IOStream)
+    @ Main ~/Desktop/Project2/Jian_Han_julia/validation/radial_branch_probe.jl:216
+  [7] open(::var"#26#28"{Module}, ::String, ::Vararg{String}; kwargs::@Kwargs{})
+    @ Base ./io.jl:410
+  [8] open(::Function, ::String, ::String)
+    @ Base ./io.jl:407
+  [9] #25
+    @ ~/Desktop/Project2/Jian_Han_julia/validation/radial_branch_probe.jl:206 [inlined]
+ [10] mktempdir(fn::var"#25#27", parent::String; prefix::String)
+    @ Base.Filesystem ./file.jl:819
+ [11] mktempdir(fn::Function, parent::String)
+    @ Base.Filesystem ./file.jl:815
+ [12] top-level scope
+    @ ~/Desktop/Project2/Jian_Han_julia/validation/radial_branch_probe.jl:204
+ [13] include(mod::Module, _path::String)
+    @ Base ./Base.jl:562
+ [14] exec_options(opts::Base.JLOptions)
+    @ Base ./client.jl:316
+ [15] _start()
+    @ Base ./client.jl:524

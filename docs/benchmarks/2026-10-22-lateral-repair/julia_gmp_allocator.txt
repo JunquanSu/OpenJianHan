@@ -1,0 +1,4 @@
+library=/Users/apple/.julia/juliaup/julia-1.11.9+0.aarch64.apple.darwin14/lib/julia/libgmp.10.dylib
+allocate_is_julia_gc_counted_malloc=true
+reallocate_is_julia_gc_counted_realloc=true
+free_is_julia_gc_counted_free=true

@@ -1,0 +1,13 @@
+{
+  "complex_outputs_checked": 5552,
+  "nonzero_outputs": 5552,
+  "minimum_max_component": 5.82500668098727e-210,
+  "maximum_max_component": 3.5659487643846985e+292,
+  "all_nonzero_outputs_have_a_normal_component": true,
+  "rounding_relative_bound_for_normal_complex_output": 8.881784197001252e-16,
+  "requested_relative_tolerance": 1e-13,
+  "argument": "The conversion still returns the same real/imaginary doubles. For outputs with a normal component, binary64 component rounding incurs at most a few unit roundoffs in complex relative norm; 4*eps is a conservative bound, far below 1e-13 here. The new code checks the actual wide-to-double-to-wide error and rejects inaccurate nonzero subnormals; it does not alter accepted values. Pair checks now normalize before differencing to avoid overflow or an artificial minimum-normal scale floor.",
+  "source_binary_sha256": "b0be3120bbcde95c0f596ed776d2651b2d10ca584bd8cbbfc25651ded3af6b4b",
+  "post_rounding_binary_sha256": "1a90b4ff1f63d588e13377055b2c4313f758258c21108a062903c68bef8f1a2d",
+  "selftest": "Release test_cpp passed after this change: zero and exactly representable subnormal accepted; nonexact 1e-320 rejected."
+}

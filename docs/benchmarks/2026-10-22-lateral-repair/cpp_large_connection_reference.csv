@@ -1,0 +1,9 @@
+omega_re,omega_im,coefficient,relative_error,reference,bits,match_re,match_im
+1e-08,-100.0,infinity_in,0.0,complex_matching_negative.csv,896,0.4,-0.4
+1e-08,-100.0,infinity_out,0.0,complex_matching_negative.csv,896,0.4,-0.4
+1e-08,-100.0,horizon_in,0.0,complex_matching_negative.csv,896,0.4,-0.4
+1e-08,-100.0,horizon_out,0.0,complex_matching_negative.csv,896,0.4,-0.4
+1e-08,100.0,infinity_in,0.0,complex_matching_positive_order512.csv,1280,-0.5,-0.0
+1e-08,100.0,infinity_out,0.0,complex_matching_positive_order512.csv,1280,-0.5,-0.0
+1e-08,100.0,horizon_in,0.0,complex_matching_positive_order512.csv,1280,-0.5,-0.0
+1e-08,100.0,horizon_out,0.0,complex_matching_positive_order512.csv,1280,-0.5,-0.0

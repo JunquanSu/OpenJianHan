@@ -63,7 +63,8 @@ const char *jh_last_error() {
 }
 
 const char *jh_version() {
-    return "JiangHan C++ 0.2; independent Float64 Frobenius/asymptotic/Taylor/WKB; mandatory CR; "
+    return "JiangHan C++ 0.3; independent Float64 and guarded multiprecision lateral solver; "
+           "mandatory CR; "
            "native spectral angular LAPACK";
 }
 
@@ -139,8 +140,9 @@ int jh_connections(const void *handle, double *output) {
     return translate_exceptions([&] {
         require_condition(output, "null output");
         auto &s = checked_solver(handle);
+        auto coefficients = s.connection_coefficients();
         for (int j = 0; j < 4; ++j) {
-            store_complex(output + 2 * j, s.connections[j]);
+            store_complex(output + 2 * j, coefficients[j]);
         }
     });
 }
@@ -151,6 +153,13 @@ int jh_connection_condition(const void *handle, double *output) {
         // cancellation. A tiny reflection can be unresolved even when R is accurate.
         require_condition(output, "null output");
         auto &s = checked_solver(handle);
+        if (s.wide_lateral) {
+            auto conditions = s.wide_lateral->conditions();
+            for (int j = 0; j < 4; ++j) {
+                output[j] = conditions[j];
+            }
+            return;
+        }
         std::array<int, 4> a{0, 0, 3, 3}, b{3, 2, 1, 0};
         for (int j = 0; j < 4; ++j) {
             SolutionState x = s.matched[a[j]], y = s.matched[b[j]];
@@ -168,6 +177,15 @@ int jh_boundary_determinant(const void *handle, double rho_h_real, double rho_h_
         Complex rho_h(rho_h_real, rho_h_imag), rho_i(rho_inf_real, rho_inf_imag);
         require_condition(is_finite_complex(rho_h) && is_finite_complex(rho_i),
                           "nonfinite boundary reflection");
+        if (s.wide_lateral) {
+            auto value = s.checked_wide_result(
+                std::array<Complex, 1>{s.wide_lateral->boundary_determinant(rho_h, rho_i)},
+                std::array<Complex, 1>{s.wide_lateral_check->boundary_determinant(rho_h, rho_i)},
+                "lateral boundary determinant unresolved under independent "
+                "precision/seed/truncation check");
+            store_complex(output, value[0]);
+            return;
+        }
         // Reflection coefficients multiply physical unit-transmission bases,
         // so normalize each P-basis state before combining the boundary data.
         SolutionState left = combine_states(s.matched[0], s.matched[1], 1. / s.normalizations[0],
@@ -175,11 +193,20 @@ int jh_boundary_determinant(const void *handle, double rho_h_real, double rho_h_
                       right = combine_states(s.matched[3], s.matched[2], 1. / s.normalizations[3],
                                              rho_i / s.normalizations[2]);
         auto &p = s.mode;
-        Complex factor = std::exp(-2. * I * p.kappa * p.epsilon +
-                                  (double(p.s + 1) - I * p.tau + I * p.epsilon) * std::log(2.)),
+        double x = s.matching_position;
+        Complex factor = std::exp(2. * I * p.kappa * p.epsilon * x +
+                                  (double(p.s + 1) - I * p.tau + I * p.epsilon) * std::log(1. - x) +
+                                  (double(1 - p.s) - I * p.tau - I * p.epsilon) * std::log(-x)),
                 v = factor * (left[0] * right[1] - left[1] * right[0]);
         require_condition(is_finite_complex(v), "nonfinite boundary determinant");
         store_complex(output, v);
+    });
+}
+
+int jh_green_function(const void *handle, double r, double source_radius, double *output) {
+    return translate_exceptions([&] {
+        require_condition(output, "null Green output");
+        store_complex(output, checked_solver(handle).green_function(r, source_radius));
     });
 }
 

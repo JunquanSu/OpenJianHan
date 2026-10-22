@@ -1,0 +1,13 @@
+{
+  "modes": 8,
+  "construction_status": {
+    "ok": 8
+  },
+  "successful_six_state_queries": 16,
+  "expected_radius10_range_rejections": 8,
+  "connections_accepted": 8,
+  "amplitudes_accepted": 8,
+  "independent_complex_match_coefficients": 8,
+  "independent_complex_match_max_relative_error": 0.0,
+  "scope": "Eight modes: epsilon \u00b11e-8, Im omega \u00b1100, lambda4/nativeangular; binary before output-rounding gate. All successful outputs are normal Float64 with ample margin, certified in cpp_output_rounding_certificate.json. Final-library Green has an additional separate fixture."
+}

@@ -1,0 +1,5 @@
+s=0; m=0; tracked labels=[0, 2]; even parity block=true
+CSV A0 denotes tracked l=0; A2 denotes tracked l=2.
+Loop center = 2.6016706928903166 + 1.8247707492088059im; radius = 0.3; counterclockwise orientation.
+CR stencils recompute each local eigensystem; Rayleigh value refinement = false.
+A0/A2 are trajectory labels, not sorted eigenvalue positions.

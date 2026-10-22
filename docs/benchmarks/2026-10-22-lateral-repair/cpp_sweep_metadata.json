@@ -1,0 +1,50 @@
+{
+  "python": "3.12.14 (main, Aug 25 2026, 13:50:33) [Clang 22.1.3 ]",
+  "magnitudes": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1,
+    5,
+    10,
+    30
+  ],
+  "timeout": 40.0,
+  "epsilon_magnitudes": [
+    0.001,
+    1e-06,
+    1e-08
+  ],
+  "radii": [
+    3,
+    5,
+    10
+  ],
+  "s": -2,
+  "l": 2,
+  "m": 2,
+  "a": 0.7,
+  "tolerance": 1e-13,
+  "order": 40,
+  "sha256": {
+    "native/build/libjianghan_cpp.dylib": "1a90b4ff1f63d588e13377055b2c4313f758258c21108a062903c68bef8f1a2d",
+    "bindings/python/jianghan.py": "df89917d797e07ca08a3e598e9d14db48343ccf49cce30a5d04c3efec3cf0d01",
+    "validation/cpp_lateral_repair.py": "ea2f53dc32711a12fc74baa7c9b6f4670a4de4cf190de01e318806ef4b83083d",
+    "native/cpp/detail/analyticity.hpp": "87ecd4ff9c3c753bae12a81737aae8c40e113754eb0770d283e9e64d53b92cf3",
+    "native/cpp/detail/angular.hpp": "ffea5113910e1775ccb9a785fda8962322b9e2ca9e91408d1530c60b54f6b7b2",
+    "native/cpp/detail/boundary_series.hpp": "0b85b1a6dab7c79144ae1fa1f0709f580242e14515aaee437cd223f8862850ac",
+    "native/cpp/detail/guarded_phase.hpp": "3ab50574b9dd4565e151361e903aec95cfcd21563799f2fffbe736ee78e9fec8",
+    "native/cpp/detail/lateral_continuation.hpp": "a0a55e1daa667a28eb8446e6939678fb2e6f242fa757658670f2ded2b2cac774",
+    "native/cpp/detail/numeric_types.hpp": "bf6e214039503f2cd96ae2d6d7485340f08140b41d6c669ac653a1a20fd36983",
+    "native/cpp/detail/patches.hpp": "417ba0f18f4eb4b8be9668d072a5898d3af51b7de7d5a995a0acbb63d7ec4299",
+    "native/cpp/detail/phase_log_centers.hpp": "f8b341a0fd97b57e568779e3495d5f598c61b4029881d0b3fb28f5f0e1d77056",
+    "native/cpp/detail/polynomials.hpp": "9af35ed0fb864289ffbeb81bb4322ddb61c3a0d9cb2d95945328cfbf1c47e3e9",
+    "native/cpp/detail/radial_equation.hpp": "533dff1d3dcb3a0fb818d11e3e5c590326670895fe08e79144edebc537a4de62",
+    "native/cpp/detail/radial_solver.hpp": "cefe30bcda3b4e6b10caa3148110637f4ff8727594959b83f758a1095640f6c3",
+    "native/cpp/detail/wide_lateral_solver.hpp": "ca28a7fe902c963d5ed8f10f1440c16640ec5ebe71f25e423ffc7bdfd90f7c0f",
+    "native/cpp/detail/wkb.hpp": "7d729a23cc4093ed92ef3248064c89f79a139e8653a20f1fc829999725d760e8"
+  },
+  "timing_note": "Diagnostic times include validation and may share CPU with other jobs; these are not isolated performance measurements.",
+  "source_hashes_note": "Source hashes are a workspace snapshot at sweep completion. Additive Green-function source authoring overlapped the final sweep. The tested loaded library is exactly identified by its own SHA256. cpp_final_manifest.json identifies the final source/image and separate additive-Green tests."
+}

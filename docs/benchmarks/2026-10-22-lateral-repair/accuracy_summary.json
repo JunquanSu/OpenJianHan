@@ -1,0 +1,104 @@
+{
+  "generated_utc": "2026-10-22T05:11:55.418958+00:00",
+  "sources": {
+    "before_after": {
+      "file": "before_after.csv",
+      "sha256": "d73929d549bb1154e4bbcba591f3f640262222493c8985998cb0bdf1351b2e3d",
+      "component_records": 576
+    },
+    "native_comparison": {
+      "file": "native_comparison.csv",
+      "sha256": "0d8f90f9e60173abd08cfeeb9cddede7da676ab2ffabca37243f0a6f5cb4c6d3",
+      "component_records": 9072
+    },
+    "angular": {
+      "file": "angular_lateral_repair.csv",
+      "sha256": "0ed8cff5f5c9d93f159e33b8f1063a5d8170d92c6c632671a184abbdef46fcee",
+      "component_records": 24
+    }
+  },
+  "radial_before_after": {
+    "component_records": 576,
+    "by_backend": {
+      "cpp": {
+        "component_records": 288,
+        "max_original_relative_error": 1.378709856376663e+17,
+        "max_repaired_relative_error": 0.0,
+        "identical_rounded_repaired_values": 288
+      },
+      "rust": {
+        "component_records": 288,
+        "max_original_relative_error": 1.8436390983720707e+17,
+        "max_repaired_relative_error": 1.1059206311766913e-14,
+        "identical_rounded_repaired_values": 0
+      }
+    },
+    "reference": "Same supplied lambda for original and repaired evaluations; retained Julia reference.",
+    "imaginary_magnitudes": [
+      0.1,
+      1.0,
+      5.0,
+      10.0
+    ],
+    "real_frequencies": [
+      -1e-08,
+      1e-08
+    ]
+  },
+  "native_reference_comparison": {
+    "component_records": 9072,
+    "status_counts": {
+      "ok": 9072
+    },
+    "by_backend": {
+      "cpp": {
+        "component_records": 4536,
+        "construction_cases": 252,
+        "status_counts": {
+          "ok": 4536
+        },
+        "max_relative_difference": 3.5064404303863074e-14,
+        "max_lambda_relative_difference": 2.5844335731979406e-15,
+        "max_scalar_batch_difference": 0.0,
+        "max_cr_acceptance_ratio": 0.4159315714619003
+      },
+      "rust": {
+        "component_records": 4536,
+        "construction_cases": 252,
+        "status_counts": {
+          "ok": 4536
+        },
+        "max_relative_difference": 5.778383240472738e-14,
+        "max_lambda_relative_difference": 5.2119509456638616e-15,
+        "max_scalar_batch_difference": 0.0,
+        "max_cr_acceptance_ratio": 0.09000263768794634
+      }
+    },
+    "note": "Full calls include native angular lambda; supplied calls use the given lambda."
+  },
+  "angular_tail": {
+    "component_records": 24,
+    "max_original_relative_error": 1106205625.9557116,
+    "max_repaired_relative_error": 8.202960093434473e-17,
+    "max_reference_degree_relative_difference": 4.032068912643722e-25,
+    "guard_precisions": [
+      256
+    ],
+    "guard_degrees": [
+      238
+    ],
+    "reference": "320-bit independently recomputed eigenpair, L160/L192 and analytic Jacobi derivatives."
+  },
+  "plot_aggregation": {
+    "radial": "Maximum over both real-frequency signs and three components (value and two r derivatives).",
+    "angular": "Maximum over four lateral c values and S, S_x, S_xx at each x.",
+    "zero_display_floor": 1e-17
+  },
+  "limits": [
+    "Zero recorded differences mean identical rounded outputs, not zero mathematical error.",
+    "Cross-language agreement is a numerical comparison, not an interval certificate.",
+    "Radial before/after panels stop at |Im(omega)|=10; the native sweep stops at 30.",
+    "Angular |Im(c)|=100 is a different parameter from radial |Im(omega)|=100.",
+    "No solver timings are interpreted as isolated performance measurements."
+  ]
+}

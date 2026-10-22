@@ -1,0 +1,21 @@
+case_id,omega_im,bits,status,failed_stage,infinity_method,max_ode_residual,cr_max_acceptance_ratio,error
+julia_smoke_001,1.0e-6,53,returned_checks_pass,,hypergeometric,1.2539217115306899e-15,0.15351447366225396,
+julia_smoke_002,-1.0e-6,53,exception,radial_construction,,,,Cauchy–Riemann stencil cannot resolve the neighbourhood at z=-2.7829462970481485e8 + 0.0im
+julia_smoke_003,0.0001,53,returned_checks_pass,,hypergeometric,1.7434430979226983e-15,0.07915599116175165,
+julia_smoke_004,-0.0001,53,exception,radial_construction,,,,Cauchy–Riemann stencil cannot resolve the neighbourhood at z=-2.7829462970481473e6 + 0.0im
+julia_smoke_005,0.001,53,returned_checks_pass,,hypergeometric,1.6570254199415756e-15,0.7828178750698356,
+julia_smoke_006,-0.001,53,exception,radial_construction,,,,Cauchy–Riemann stencil cannot resolve the neighbourhood at z=-278294.62970481475 + 0.0im
+julia_smoke_007,0.01,53,returned_checks_pass,,asymptotic,1.837808437449433e-15,0.009189428575686063,
+julia_smoke_008,-0.01,53,returned_checks_pass,,asymptotic,7.446591829571813e-16,0.028242246310901643,
+julia_smoke_009,0.1,53,returned_checks_pass,,asymptotic,3.677140829862655e-15,0.012068935199026045,
+julia_smoke_010,-0.1,53,returned_checks_pass,,asymptotic,4.993671811027927e-16,0.05929418243017541,
+julia_smoke_011,1.0,53,returned_checks_pass,,asymptotic,9.74060723733018e-16,0.010829871241194384,
+julia_smoke_012,-1.0,53,returned_checks_pass,,asymptotic,9.591126862786558e-13,0.03836357118131753,
+julia_smoke_013,5.0,53,returned_checks_pass,,asymptotic,6.620906874146823e-16,0.07305301325495661,
+julia_smoke_014,-5.0,53,returned_checks_pass,,asymptotic,3.372157659347134e-14,0.10661494620308776,
+julia_smoke_015,10.0,53,returned_checks_pass,,asymptotic,7.246418462571568e-16,0.2424775012813303,
+julia_smoke_016,-10.0,53,returned_checks_pass,,asymptotic,5.577088071706262e-16,0.2047659368981779,
+julia_smoke_017,30.0,53,exception,radial_construction,,,,singular matching basis
+julia_smoke_018,-30.0,53,returned_checks_pass,,asymptotic,5.954818988589822e-16,0.2764695176563027,
+julia_smoke_019,100.0,53,exception,radial_construction,,,,singular matching basis
+julia_smoke_020,-100.0,53,exception,radial_construction,,,,singular matching basis

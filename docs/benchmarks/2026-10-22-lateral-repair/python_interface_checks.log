@@ -1,0 +1,9 @@
+{
+  "library_sha256": {
+    "cpp": "0b7972eca90b9732fbe2fad6cdb777414a01d0428b358ee0fa9b89ab55d2aa2b",
+    "rust": "674f4ab6f8961f385ff5b2834d719a097c3c4cfba44cb9185090583a37319789"
+  },
+  "checks": 644,
+  "worst_relative_error": 3.99442390078558e-14,
+  "failures": []
+}

@@ -10,30 +10,39 @@ function radial_residual(sol, branch, r)
     abs(sum(terms)) / max(maximum(abs.(terms)), floatmin(typeof(real(y))))
 end
 
-"""Angular residual computed by differentiating each Jacobi basis twice."""
-function angular_residual(mode::AngularMode, x::Real)
+"""
+Angular residual from independently differentiated Jacobi bases. Accepts the
+pointwise precision controls of `spheroidal`; a guarded evaluation also uses its
+refined eigenvalue. The second derivative is not replaced by the equation's RHS.
+"""
+function angular_residual(mode::AngularMode, x::Real; kwargs...)
     abs(x) < 1 || throw(DomainError(x, "requires an interior point"))
-    s, m, c, A = mode.s, mode.m, mode.c, mode.A
-    y = zero(c)
-    d = y
-    d2 = y
-    for j in eachindex(mode.coefficients)
-        l = mode.lmin + j - 1
-        v, w = spherical_pair(s, l, m, x)
-        # Each spherical basis obeys the c=0 equation, with its own eigenvalue.
-        vv =
-            (2x * w - (s + l * (l + 1) - s * (s + 1) - (m + s * x) ^ 2 / (1 - x * x)) * v) /
-            (1 - x * x)
-        y += mode.coefficients[j] * v
-        d += mode.coefficients[j] * w
-        d2 += mode.coefficients[j] * vv
+    T = promote_type(typeof(real(mode.c)), typeof(float(x)))
+    point = protected_angular_data(mode, x, 2; kwargs...)
+    angular_residual_from_point(point, T)
+end
+
+function angular_residual_from_point(point, ::Type{T}) where {T}
+    if point.guarded
+        return with_bigfloat_precision(point.bits) do
+            angular_residual_terms(point, T)
+        end
     end
+    angular_residual_terms(point, T)
+end
+
+function angular_residual_terms(point, ::Type{T}) where {T}
+    mode, x = point.mode, point.x
+    s, m, c, A = mode.s, mode.m, mode.c, mode.A
+    # All three values come from independently differentiated spherical bases,
+    # including when their coefficients required a high-precision correction.
+    y, d, d2 = point.values
     terms = (
         (1 - x * x) * d2,
         -2x * d,
         ((c * x) ^ 2 - 2c * s * x + s + A - (m + s * x) ^ 2 / (1 - x * x)) * y,
     )
-    abs(sum(terms)) / max(maximum(abs.(terms)), floatmin(typeof(real(y))))
+    T(abs(sum(terms)) / max(maximum(abs.(terms)), floatmin(typeof(real(y)))))
 end
 
 """Abel invariant Δ^(s+1)(Rin*Rup'−Rin'*Rup), with derivatives in r."""
@@ -85,12 +94,9 @@ Zero reflection gives the usual QNM condition.
 """
 function boundary_determinant(sol; rho_h = 0, rho_inf = 0)
     p = sol.mode
-    x = sol.match
+    x = sol.connection_point
     h1, h2, i1, i2 = normalization_factors(p)
-    a = basis_value(sol, 1, x)
-    b = basis_value(sol, 2, x)
-    c = basis_value(sol, 3, x)
-    d = basis_value(sol, 4, x)
+    a, b, c, d = sol.connection_states
     left = ntuple(j -> a[j] / h1 + rho_h * b[j] / h2, 2)
     right = ntuple(j -> d[j] / i2 + rho_inf * c[j] / i1, 2)
     iota(p, complex(x)) * (left[1] * right[2] - left[2] * right[1])

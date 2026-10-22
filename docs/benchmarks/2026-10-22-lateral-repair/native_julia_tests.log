@@ -1,0 +1,6 @@
+Test Summary:           | Pass  Total  Time
+Native Julia interfaces |  920    920  4.3s
+Test Summary:                               | Pass  Total   Time
+Native negative and complex low frequencies |   42     42  27.1s
+Test Summary:                     | Pass  Total  Time
+Python versus Julia call identity |   58     58  0.5s

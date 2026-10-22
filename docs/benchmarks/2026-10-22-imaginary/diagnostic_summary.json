@@ -1,0 +1,592 @@
+{
+  "date": "2026-10-22",
+  "base_commit": "8a50fb0255dfb767331cff10037c986b1875add9",
+  "platform": "macOS-15.5-arm64-arm-64bit",
+  "numerical_sources_modified": false,
+  "scope": {
+    "radial": "s=-2,l=m=2,a=0.7,r=3,5,10",
+    "imaginary_frequency_magnitudes": [
+      1e-06,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1,
+      5,
+      10,
+      30,
+      100
+    ],
+    "julia_float64_local_tolerance": 1e-13,
+    "julia_bigfloat_bits": 192,
+    "julia_bigfloat_local_tolerance": 1e-28,
+    "high_precision_angular_tolerance": 1e-38,
+    "cr": "original independent stencils, unchanged thresholds",
+    "timings": "startup/JIT and concurrent diagnostics included; not performance benchmarks"
+  },
+  "julia_suite_status_counts": {
+    "smoke": {
+      "returned_checks_pass": 14,
+      "exception": 6
+    },
+    "sides": {
+      "returned_checks_pass": 64
+    },
+    "precision": {
+      "returned_checks_pass": 16
+    },
+    "lateral_precision": {
+      "returned_checks_pass": 8
+    },
+    "large_precision": {
+      "returned_checks_pass": 4
+    }
+  },
+  "julia_smoke_failures": [
+    {
+      "omega_im": "-1.0e-6",
+      "status": "exception",
+      "error": "Cauchy\u2013Riemann stencil cannot resolve the neighbourhood at z=-2.7829462970481485e8 + 0.0im"
+    },
+    {
+      "omega_im": "-0.0001",
+      "status": "exception",
+      "error": "Cauchy\u2013Riemann stencil cannot resolve the neighbourhood at z=-2.7829462970481473e6 + 0.0im"
+    },
+    {
+      "omega_im": "-0.001",
+      "status": "exception",
+      "error": "Cauchy\u2013Riemann stencil cannot resolve the neighbourhood at z=-278294.62970481475 + 0.0im"
+    },
+    {
+      "omega_im": "30.0",
+      "status": "exception",
+      "error": "singular matching basis"
+    },
+    {
+      "omega_im": "100.0",
+      "status": "exception",
+      "error": "singular matching basis"
+    },
+    {
+      "omega_im": "-100.0",
+      "status": "exception",
+      "error": "singular matching basis"
+    }
+  ],
+  "precision_comparisons": [
+    {
+      "omega_im": "0.001",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 3.63735913305196e-15
+    },
+    {
+      "omega_im": "0.001",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 1.0614870251898886e-14
+    },
+    {
+      "omega_im": "-0.001",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 3.84359317610058e-15
+    },
+    {
+      "omega_im": "-0.001",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 1.3722527793413872
+    },
+    {
+      "omega_im": "0.1",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 7.222740341109046e-16
+    },
+    {
+      "omega_im": "0.1",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 1.8319823960444493e-15
+    },
+    {
+      "omega_im": "-0.1",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 1.0723908198839567e-15
+    },
+    {
+      "omega_im": "-0.1",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 6.185993878941353
+    },
+    {
+      "omega_im": "1.0",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 1.5306533289181111e-15
+    },
+    {
+      "omega_im": "1.0",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 4.465685920795623e-15
+    },
+    {
+      "omega_im": "-1.0",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 2.7095568635174294e-15
+    },
+    {
+      "omega_im": "-1.0",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 6.191056237919607e-10
+    },
+    {
+      "omega_im": "10.0",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 4.934060290621347e-15
+    },
+    {
+      "omega_im": "10.0",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 9.826523326304927e-15
+    },
+    {
+      "omega_im": "-10.0",
+      "branch": "in",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 1.0004663747845794
+    },
+    {
+      "omega_im": "-10.0",
+      "branch": "up",
+      "lower_bits": "53",
+      "higher_bits": "192",
+      "low_status": "returned_checks_pass",
+      "high_status": "returned_checks_pass",
+      "relative_difference_to_higher_norm": 3.459540003047195e-15
+    }
+  ],
+  "radial_cut_r5_sigma_0.1": [
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.001",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 0.0007287516600053145,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.001",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.014187013469328472,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.287499054998941e-05,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.013331499867806516,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-5",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.287498879530207e-06,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-5",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.013245945812302231,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.287498878409228e-07,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "53",
+      "lambda_mode": "angular",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.013237391985984703,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.001",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 0.0007623914981466022,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.001",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.015929709485127168,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.623894277716868e-05,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.014738634032450184,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-5",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.623894070639322e-06,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-5",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.014617494652517672,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.623894066886213e-07,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "53",
+      "lambda_mode": "fixed_4",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.014605360839489517,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "192",
+      "lambda_mode": "angular",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.287499054993409e-05,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "192",
+      "lambda_mode": "angular",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.01333149987735368,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "192",
+      "lambda_mode": "angular",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.287498877083567e-07,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "192",
+      "lambda_mode": "angular",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.013237391986964308,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "192",
+      "lambda_mode": "fixed_4",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.623894277722734e-05,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "0.0001",
+      "bits": "192",
+      "lambda_mode": "fixed_4",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.014738634024813152,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "192",
+      "lambda_mode": "fixed_4",
+      "branch": "in",
+      "radius": 5,
+      "shape_distance": 7.623894067756153e-07,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    },
+    {
+      "omega_im": "-0.1",
+      "epsilon": "1.0e-6",
+      "bits": "192",
+      "lambda_mode": "fixed_4",
+      "branch": "up",
+      "radius": 5,
+      "shape_distance": 0.014605360832670404,
+      "right_status": "returned_checks_pass",
+      "left_status": "returned_checks_pass"
+    }
+  ],
+  "source_sha256": {
+    "src/JiangHan.jl": "b9d0d9490cc8d13501f1a5b2be1e6ebea01749d6ad1b726b387cae4a1d6a5d83",
+    "src/analyticity.jl": "95456358b5b16784b16f5d30c35226be9c8112dcdffb19cb81bb329eed44b472",
+    "src/angular.jl": "632acbba92df65b3fa18b4621cf3cfc5e40f72c128acfa2a38ba236352240ede",
+    "src/diagnostics.jl": "0cf35ba65effe292d64e71039acbda5c9daf1032f9efc1f272318a794fc2ddcb",
+    "src/high_frequency.jl": "668ff7260fa40c403c245615cb2f11c3b1b839e70348cdf4cbc66038a562b2f7",
+    "src/low_frequency.jl": "9932f99d3bba951c833a977fac1a9b055124c9fabc17cfdc26aef392576c1c08",
+    "src/radial_series.jl": "fc94a1cc6d9f02cf1b613313ee7566ef5fded4ba4fb9f63e932a3c7a1051344b",
+    "src/series.jl": "685f9ea7f43e1b53386bc9b2ab223803e37f11613cbada149d0d3bc08daf6685",
+    "src/solver.jl": "b73306ebbeb9b578d5c501aaa5775bf46a4eca7782d698c800c5f39694ce5b2b",
+    "native/cpp/benchmark.cpp": "806561307d2646e11cb36070ef21685b17a09ef1a2f8d1c8ece7f33d9e39c001",
+    "native/cpp/detail/analyticity.hpp": "87ecd4ff9c3c753bae12a81737aae8c40e113754eb0770d283e9e64d53b92cf3",
+    "native/cpp/detail/angular.hpp": "ffea5113910e1775ccb9a785fda8962322b9e2ca9e91408d1530c60b54f6b7b2",
+    "native/cpp/detail/boundary_series.hpp": "0b85b1a6dab7c79144ae1fa1f0709f580242e14515aaee437cd223f8862850ac",
+    "native/cpp/detail/guarded_phase.hpp": "3ab50574b9dd4565e151361e903aec95cfcd21563799f2fffbe736ee78e9fec8",
+    "native/cpp/detail/numeric_types.hpp": "bf6e214039503f2cd96ae2d6d7485340f08140b41d6c669ac653a1a20fd36983",
+    "native/cpp/detail/patches.hpp": "417ba0f18f4eb4b8be9668d072a5898d3af51b7de7d5a995a0acbb63d7ec4299",
+    "native/cpp/detail/phase_log_centers.hpp": "f8b341a0fd97b57e568779e3495d5f598c61b4029881d0b3fb28f5f0e1d77056",
+    "native/cpp/detail/polynomials.hpp": "9af35ed0fb864289ffbeb81bb4322ddb61c3a0d9cb2d95945328cfbf1c47e3e9",
+    "native/cpp/detail/radial_equation.hpp": "533dff1d3dcb3a0fb818d11e3e5c590326670895fe08e79144edebc537a4de62",
+    "native/cpp/detail/radial_solver.hpp": "f002ccdc683198be05db9c224f1f89bcc35c0857bf34d49c4db144045e3d4ea9",
+    "native/cpp/detail/wkb.hpp": "7d729a23cc4093ed92ef3248064c89f79a139e8653a20f1fc829999725d760e8",
+    "native/cpp/example.cpp": "ff9a74a088eee9d577fb9f3e632991d56aae999ec388182f88af55554427af79",
+    "native/cpp/generate_phase_table.jl": "8d3c07ce60e26d327e229b0a402bdb90adb29271e029cd17a4cb3d9993c15b1b",
+    "native/cpp/jianghan.cpp": "eba5303b5279f3a078f71df08ce3ad56c6fcf784807751cc0b498d34a3172d6e",
+    "native/cpp/test.cpp": "f4b223b7356d12404e3414c45cb9ed3d19a06143ed6915b029f6f33cf32224b5",
+    "native/cpp/test_phase.cpp": "555fbfcb9c695c50f2b02380c9e7cafbb2d0df694bcde99b85aace44dfd33ec6",
+    "native/cpp/validate_phase.jl": "31839d83b326c4aa6b7ee0a0a5e85a9927674a7eb753c9175724398b74923505",
+    "native/include/jianghan.h": "04ddf1948df2b78f19d9625996d3c230b4960ee6d66c86c10bb6afd95cba81cc",
+    "native/rust/src/analyticity.rs": "597446fa15a6a65e2fec7b6be8004c042f5af16b4b9aaded55beba84cd1e6003",
+    "native/rust/src/angular.rs": "09b00afd8eb3f471ea80e5462303d025f470f62ccb622614af44f48765c0b11a",
+    "native/rust/src/benchmark.rs": "92df5139c151647d4fa9da91800b798bb09628f0f4588640dc79e53d89a20113",
+    "native/rust/src/boundary.rs": "1a0a01d43f0f7fb251c81e802249e4c40deb319bf8f5686c93ca35197196a5d3",
+    "native/rust/src/complex.rs": "54d5215239f16a7f0749e3597c1b34f8dfd2312d44df6e6f8ac13a11168931d0",
+    "native/rust/src/continuation.rs": "b358ba3b4f6c9ef148ef74020b89dfdf75b33a502f7d3f4a46dafa5dd62f0b69",
+    "native/rust/src/dd_coefficients.rs": "6cb630379f2ad9731a2582f4218c0c381c742354a62e30ab7c0b412470050e74",
+    "native/rust/src/ffi.rs": "b40d76fc762a302ab38468bb15416becf95d7848eb3785080c3e286ac5b57468",
+    "native/rust/src/lib.rs": "e63f381582970b8f13d76e2cf5c4a654d9f4aa0fde25ff49bb40e438b4219f92",
+    "native/rust/src/mode.rs": "e8d8865f9a0da803b9abb286f18b9d93c7d197fd4256313c13d22525a1ad823f",
+    "native/rust/src/phase_reference.rs": "368579a092555e13681af199e4926998c5291ab8b2eebf31083f5b1c32a83c8e",
+    "native/rust/src/polynomial.rs": "46870f121e2d5e64544226afcd0d698639480a5376e39b340ef98a5938a236e3",
+    "native/rust/src/precision.rs": "fce8818862e9eb31e20faeaa26c11a188f5a43f59d534f8b4a5760527c212822",
+    "native/rust/src/solver.rs": "c22057b7e75b531b9c5dabc3733ba78d1893e99904042e8f0720a0d2e4b601e3",
+    "native/rust/src/tests.rs": "7dce7974449b5b877167e67ea3608bd59df9ba5b0a1465d9ee562c376a3a12f2",
+    "native/rust/src/wkb.rs": "d227d185a5dd5f7aa8d7dd858011224257a115599ecf79ba9d15825371be693b",
+    "bindings/julia/JiangHanNative.jl": "0dc68fea2edf39166d6f534b1107c59f26b7555cfbf8a0b7ff61abb539a7c97b",
+    "bindings/julia/example.jl": "d9a6a1f271bdd455bbdcb022505c5b6eb774721b4c014eb524b2d7321f43d454",
+    "bindings/python/example.py": "d57d3db2bffc775d1a736251865d3003ccaadf56af874980c6b49f634497583b",
+    "bindings/python/jianghan.py": "b4a4502cda87e8fd4d497fbeea1571fb9811f88c86e5137625d1686186df3a8f"
+  },
+  "native_stage_and_query_counts": {
+    "native_pure_imaginary": {
+      "stages": 112,
+      "queries": 192,
+      "timeouts": 0,
+      "max_ode_residual": 5.557312170682509e-13,
+      "max_cr_acceptance_ratio": 0.9758338159659596
+    },
+    "native_negative_zero": {
+      "stages": 84,
+      "queries": 144,
+      "timeouts": 0,
+      "max_ode_residual": 5.557312170682509e-13,
+      "max_cr_acceptance_ratio": 0.9758338159659596
+    },
+    "native_right_limit": {
+      "stages": 56,
+      "queries": 96,
+      "timeouts": 0,
+      "max_ode_residual": 4.184818412745647e-13,
+      "max_cr_acceptance_ratio": 0.6657021433311304
+    },
+    "native_left_limit": {
+      "stages": 56,
+      "queries": 96,
+      "timeouts": 0,
+      "max_ode_residual": 1.267242866908947e-13,
+      "max_cr_acceptance_ratio": 0.80425837917635
+    }
+  },
+  "physical_feature_checks": {
+    "angular_monodromy.csv: complete refinement grid": true,
+    "angular_monodromy.csv: one-turn exchange": true,
+    "angular_monodromy.csv: two-turn restoration": true,
+    "angular_monodromy.csv: independent CR": true,
+    "angular_spin_monodromy.csv: complete refinement grid": true,
+    "angular_spin_monodromy.csv: one-turn exchange": true,
+    "angular_spin_monodromy.csv: two-turn restoration": true,
+    "angular_spin_monodromy.csv: independent CR": true,
+    "Rin lateral difference tends to zero": true,
+    "Rup nonzero lateral limit: angular": true,
+    "192-bit lateral confirmation: angular": true,
+    "Rup nonzero lateral limit: fixed_4": true,
+    "192-bit lateral confirmation: fixed_4": true,
+    "Stable inward reference insensitive to seed position": true
+  },
+  "interpretation_limits": [
+    "returned_checks_pass means finite values and local ODE checks only, not a global boundary certificate",
+    "exact negative-imaginary frequencies need an explicit lateral convention",
+    "192-bit computations are cross-checks, not universally certified references",
+    "small absolute angular-function values may lose relative accuracy in Float64",
+    "a fixed-lambda test isolates radial branching but is not an angular eigenmode at every frequency"
+  ]
+}

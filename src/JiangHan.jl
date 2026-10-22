@@ -15,6 +15,7 @@ using DoubleFloats: Double64
 export TeukolskyMode,
     AngularMode,
     RadialSolution,
+    GuardedRadialSolution,
     solve_radial,
     angular_mode,
     separation_constant,
@@ -63,5 +64,6 @@ include("radial_series.jl")
 include("high_frequency.jl")
 include("low_frequency.jl")
 include("solver.jl")
+include("lateral.jl")
 include("diagnostics.jl")
 end

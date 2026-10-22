@@ -1,0 +1,11 @@
+{
+  "reference": "output/lateral_repair/julia_sweep.csv",
+  "reference_sha256": "f64ea14b6c60786b671b85c3a85e4d0539da4d4574c63af703d589ee72efe648",
+  "libraries": {
+    "cpp": "1a90b4ff1f63d588e13377055b2c4313f758258c21108a062903c68bef8f1a2d",
+    "rust": "4d37c08ae06318884a1a1afed2a07c7e552bd022aad226c44e939c3d4cbd2be8"
+  },
+  "component_relative_tolerance": 1e-10,
+  "batch_relative_tolerance": 1e-14,
+  "note": "Accuracy sweep, not an isolated performance benchmark; construction/query times include validation and may share CPU with other jobs."
+}

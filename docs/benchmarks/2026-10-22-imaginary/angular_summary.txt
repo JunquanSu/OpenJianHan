@@ -1,0 +1,79 @@
+Angular branch and imaginary-parameter diagnostics — 2026-10-22
+
+Reproduce from repository root:
+  julia --project=. validation/angular_branch_diagnostics.jl --section=probe
+  julia --project=. validation/angular_branch_diagnostics.jl --section=all
+Julia 1.11.9; Float64 unless explicitly marked 192-bit; BLAS limited to one thread.
+The script only diagnoses; src/ and existing tests were not modified.
+
+1. Pure imaginary parameters
+48 cases: (s,l,m)=(-2,2,2),(0,0,0),(0,2,0); c=±i times 1e-4,.01,.1,1,5,10,30,100.
+Public angular_mode returned successfully in 48/48 cases.
+Maximum normalized matrix residual: 2.820501e-16.
+Maximum extended-matrix residual divided by max(1,|A|): 9.256664e-14.
+Maximum endpoint difference on halving independent continuation steps: 0.000000e+00.
+The independent lower-degree reference at |c|=100 is only converged to about 2e-13; do not interpret its comparison as a 2e-14 accuracy certificate.
+
+2. Independent local Cauchy-Riemann probes
+Raw LAPACK eigenvalues failed 4/48 additional angular CR checks: gravitational c=±10i and ±100i.
+Each real/imaginary probe was recomputed independently; no imaginary derivative was synthesized from the real derivative.
+Re-evaluating each newly computed eigenvector with the complex-symmetric bilinear Rayleigh quotient passed 48/48 at the same CR tolerance.
+The analytic derivative uses vᵀ H′ v / (vᵀ v), not the Hermitian Rayleigh formula.
+This isolates eigensolver-value noise amplified by finite differences; the raw failures remain recorded in angular_cr_refinement.csv.
+No runtime CR tolerance or source implementation was altered. A numerical local CR pass is necessary evidence, not a proof of global analyticity.
+
+3. Genuine closed continuation loops
+The public API restarts at c=0 and follows the radial straight path for every complex endpoint.
+The diagnostic instead carries eigenvectors along the entire path and matches absolute Hermitian overlaps with distinct assignments.
+Complex eigenvector phase is discarded from the matching metric. Eigenvalues are not independently resorted at each point.
+
+Scalar: s=m=0, even parity, l=0 and l=2
+Float64 EP center: 2.6016706928903166 + 1.8247707492088059i.
+Checked L=24,32,40 and 96,192 steps per turn; circle radius=0.3, counterclockwise.
+Loop start: 2.9016706928903164 + 1.8247707492088059i.
+Initial first A: 0.056819761420992876 + (-6.442920143809757)i.
+Initial second A: 1.973838853577112 + (-3.1272315734008127)i.
+One-turn exchanged-sheet error: 0.0; two-turn original-sheet error: 0.0.
+Maximum matrix residual across all loop refinements: 3.941819e-17.
+Maximum extended residual: 6.935605e-15.
+Minimum consecutive-vector overlap: 0.999946785.
+All recorded CR checks passed: True.
+The squared eigenvalue gap winds once per circuit; after two turns its winding is two.
+Exactly repeated endpoint matrices give bitwise-equal eigenvalues after a sheet returns; this zero is not an arbitrary-precision error bound.
+
+Gravitational: s=-2,m=2, l=2 and l=3
+Float64 EP center: 0.030372511271755907 + 2.95209813482528i.
+Checked L=24,32,40 and 96,192 steps per turn; circle radius=0.3, counterclockwise.
+Loop start: 0.3303725112717559 + 2.95209813482528i.
+Initial first A: 10.96884534495613 + (-7.960440346299208)i.
+Initial second A: 11.694307699275672 + (-4.4246100532554955)i.
+One-turn exchanged-sheet error: 0.0; two-turn original-sheet error: 0.0.
+Maximum matrix residual across all loop refinements: 1.491400e-16.
+Maximum extended residual: 9.495054e-15.
+Minimum consecutive-vector overlap: 0.999957555.
+All recorded CR checks passed: True.
+The squared eigenvalue gap winds once per circuit; after two turns its winding is two.
+Exactly repeated endpoint matrices give bitwise-equal eigenvalues after a sheet returns; this zero is not an arbitrary-precision error bound.
+
+The scalar EP was independently refined with a 192-bit tridiagonal characteristic-determinant recurrence satisfying P(A,c)=∂A P(A,c)=0.
+c_EP = 2.60167069289031834040765468271090519096 + 1.82477074920880469866212386567935583079 i.
+L24→32 changes c by 6.97e-43; L32→40 changes it by 7.12e-58.
+The gravitational EP is a Float64 location with about 1e-13 truncation/roundoff agreement; no comparable arbitrary-precision location is claimed.
+
+4. Resolved failure: pointwise relative accuracy at large imaginary c
+At c=100i, compare Float64 public angular functions with 192-bit eigenpair Newton corrections at L160 and L192.
+The 192-bit correction is seeded on the same radially continued branch; its bordered eigenpair residual is checked.
+For gravitational l=2:
+  x=0.23: |S_ref|=1.6732072291e-01, |S_Float64|=1.6732072291e-01, relative value error=4.099829e-15, reference L160/L192 difference=2.858e-49.
+  x=0.8: |S_ref|=1.4967777345e-17, |S_Float64|=6.6221390397e-16, relative value error=4.383767e+01, reference L160/L192 difference=8.698e-33.
+  x=0.9: |S_ref|=1.3902213105e-24, |S_Float64|=1.7603686744e-15, relative value error=1.266251e+09, reference L160/L192 difference=1.175e-25.
+Both Float64 coefficient noise and cancellation while summing the spherical expansion contribute; merely evaluating the same Float64 coefficients in higher precision does not resolve the error.
+This is a genuine pointwise relative-accuracy limitation in exponentially small tails, not an angular sheet-selection failure.
+The returned angular error estimates eigenvalue/truncation convergence; it does not certify relative pointwise accuracy of exponentially small function values.
+All 21 points, separated coefficient/summation errors, absolute and relative ODE residuals, and L160/L192 convergence are in angular_pointwise_precision.csv.
+An earlier L96/L112 reference was insufficient in the smallest tails; it is retained only as angular_pointwise_precision_exploratory_L112.csv, not used for the conclusions.
+
+5. Limits
+Branch cuts are conventional curves joining branch points to other singularities/infinity; the closed-loop sheet exchange establishes the branch point, not a unique physical cut location.
+No claim is made that an individual radial mode lacks angular inherited branch structure or that the full summed Green function has the same cuts.
+These tests cover the listed modes and paths, not all Kerr angular sheets or all complex c.

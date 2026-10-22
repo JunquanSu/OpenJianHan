@@ -1,0 +1,30 @@
+{
+  "backend_version": "JiangHan C++ 0.3; independent Float64 and guarded multiprecision lateral solver; mandatory CR; native spectral angular LAPACK",
+  "omega_re": -1e-08,
+  "omega_im": 100,
+  "lambda_re": 4,
+  "r": 10,
+  "rprime": 10,
+  "expected": [
+    -4.982572784914708e-05,
+    6.973483206006219e-09
+  ],
+  "binary_sha256": "0b7972eca90b9732fbe2fad6cdb777414a01d0428b358ee0fa9b89ab55d2aa2b",
+  "reference_sha256": "63902b8593681d3ede39f6f9ea19fa04359ef3dbc00aac6db3bab1d870ca8dea",
+  "construction_seconds": 30.114009666984202,
+  "raw_eval_error": "lateral result exceeds Float64 range",
+  "green": [
+    -4.982572784914708e-05,
+    6.973483206006219e-09
+  ],
+  "green_seconds": 3.948396624997258,
+  "relative_error": 0.0,
+  "cr": {
+    "cr_checks": 2140.0,
+    "cr_max_residual": 2.252738099021506e-12,
+    "cr_max_acceptance_ratio": 0.007780934900720634,
+    "taylor_patches": 2132.0,
+    "wkb_patches": 0.0,
+    "cr_tolerance": 1.500106817244264e-10
+  }
+}

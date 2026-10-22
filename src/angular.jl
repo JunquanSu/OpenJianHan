@@ -221,15 +221,246 @@ function spherical_pair(s, l, m, x)
     y, dy
 end
 
-"""Evaluate an angular eigenmode at `x = cos(theta)` in [-1,1]."""
-function spheroidal(mode::AngularMode, x::Real)
-    sum(
-        mode.coefficients[j] * spherical(mode.s, mode.lmin + j - 1, mode.m, x) for
-        j in eachindex(mode.coefficients)
+"""Spherical expansion and absolute summand scales, before any precision guard."""
+function angular_expansion_data(mode, x, order)
+    T = promote_type(typeof(real(mode.c)), typeof(x))
+    values = zeros(Complex{T}, min(order, 2) + 1)
+    scales = zeros(T, length(values))
+    for j in eachindex(mode.coefficients)
+        l = mode.lmin + j - 1
+        coefficient = mode.coefficients[j]
+        if order == 0
+            basis = spherical(mode.s, l, mode.m, x)
+            term = coefficient * basis
+            values[1] += term
+            scales[1] += abs(term)
+        else
+            basis, first = spherical_pair(mode.s, l, mode.m, x)
+            first_terms = (coefficient * basis, coefficient * first)
+            for k = 1:2
+                values[k] += first_terms[k]
+                scales[k] += abs(first_terms[k])
+            end
+            if order >= 2
+                # Differentiate each spherical basis with its own c=0 equation.
+                # This is independent of the spheroidal equation being tested.
+                s, m = mode.s, mode.m
+                second =
+                    (
+                        2x * first -
+                        (s + l * (l + 1) - s * (s + 1) - (m + s * x) ^ 2 / (1 - x * x)) * basis
+                    ) / (1 - x * x)
+                term = coefficient * second
+                values[3] += term
+                scales[3] += abs(term)
+            end
+        end
+    end
+    if order > 2
+        A, B, C = angular_polynomials(mode)
+        recurrence = derivative_values(
+            ode_series(pshift(A, x), pshift(B, x), pshift(C, x), values[1], values[2], order),
+        )
+        # Keep the independently differentiated second derivative available to
+        # callers; only higher derivatives use the spheroidal ODE recurrence.
+        recurrence[3] = values[3]
+        append!(scales, abs.(recurrence[4:end]))
+        values = recurrence
+    end
+    (; values, scales)
+end
+
+"""Identify an isolated eigenvalue neighbourhood without changing its sheet."""
+function angular_branch_radius(mode)
+    degree = mode.lmin + length(mode.coefficients) - 1
+    spectrum = eigvals(ComplexF64.(angular_matrix(mode.s, mode.m, ComplexF64(mode.c), degree)))
+    distances = abs.(spectrum .- ComplexF64(mode.A))
+    selected = argmin(distances)
+    separation = minimum(distances[j] for j in eachindex(distances) if j != selected)
+    uncertainty = 256eps(Float64) * max(1.0, abs(mode.A), degree ^ 2)
+    separation > uncertainty || throw(
+        ConvergenceError(
+            "angular pointwise refinement cannot isolate this eigenvalue near a branch point",
+        ),
+    )
+    separation / 4
+end
+
+"""
+Re-solve the supplied eigenpair at fixed c. Starting from the stored coefficients,
+rather than restarting a path from c=0, preserves a mode obtained on another sheet.
+"""
+function refine_angular_coefficients(mode, degree, branch_radius)
+    c = Complex{BigFloat}(mode.c)
+    A = Complex{BigFloat}(mode.A)
+    n = degree - mode.lmin + 1
+    n >= length(mode.coefficients) ||
+        throw(ArgumentError("refinement cannot shorten the input expansion"))
+    vector = zeros(Complex{BigFloat}, n)
+    vector[eachindex(mode.coefficients)] .= mode.coefficients
+    vector /= norm(vector)
+    operator = angular_matrix(mode.s, mode.m, c, degree)
+    residual_error = BigFloat(Inf)
+    for _ = 1:12
+        residual = operator * vector - A * vector
+        residual_error = norm(residual) / max(one(BigFloat), abs(A))
+        residual_error <= 256eps(BigFloat) && break
+        bordered = [operator - A * I -vector; vector' zero(A)]
+        correction = bordered \ vcat(-residual, zero(A))
+        vector += correction[1:n]
+        A += correction[end]
+        vector /= norm(vector)
+        abs(A - mode.A) < branch_radius || throw(
+            ConvergenceError(
+                "angular pointwise refinement left the supplied eigenvalue's isolated neighbourhood",
+            ),
+        )
+    end
+    residual_error = norm(operator * vector - A * vector) / max(one(BigFloat), abs(A))
+    residual_error <= 1024eps(BigFloat) ||
+        throw(ConvergenceError("angular high-precision eigenpair correction did not converge"))
+    # The original dominant coefficient is a fixed phase anchor. A new argmax
+    # or independently chosen phase could introduce jumps between evaluations.
+    anchor = argmax(abs.(mode.coefficients))
+    target = Complex{BigFloat}(mode.coefficients[anchor])
+    target /= abs(target)
+    vector *= target * conj(vector[anchor]) / abs(vector[anchor])
+    AngularMode{BigFloat}(
+        mode.s,
+        mode.l,
+        mode.m,
+        c,
+        A,
+        A + c * c - 2mode.m * c,
+        vector,
+        mode.lmin,
+        residual_error,
     )
 end
 
-(mode::AngularMode)(x::Real) = spheroidal(mode, x)
+"""
+Return independent angular point data, optionally re-solving the same eigenpair.
+The guard compares both a larger spectral expansion and higher arithmetic precision.
+"""
+function protected_angular_data(
+    mode,
+    x,
+    order;
+    precision = :auto,
+    rtol = nothing,
+    atol = 0,
+    max_precision = 512,
+    max_degree = 512,
+)
+    precision in (:auto, :native, :guarded) ||
+        throw(ArgumentError("precision must be :auto, :native, or :guarded"))
+    T = promote_type(typeof(real(mode.c)), typeof(float(x)))
+    x = T(x)
+    isfinite(x) && -1 <= x <= 1 ||
+        throw(DomainError(x, "angular x=cos(theta) must lie in [-1,1]"))
+    order > 0 && abs(x) == 1 && throw(DomainError(x, "angular derivatives require -1 < x < 1"))
+    relative = isnothing(rtol) ? max(T(2e-13), 128eps(T)) : T(rtol)
+    absolute = T(atol)
+    isfinite(relative) &&
+    relative >= 0 &&
+    isfinite(absolute) &&
+    absolute >= 0 &&
+    (relative > 0 || absolute > 0) ||
+        throw(ArgumentError("rtol/atol must be finite, nonnegative, and not both zero"))
+    max_precision >= 64 || throw(ArgumentError("max_precision must be at least 64 bits"))
+    max_degree >= mode.lmin ||
+        throw(ArgumentError("max_degree is smaller than the angular basis minimum"))
+    native = angular_expansion_data(mode, x, order)
+    # This is a trigger estimate, not a coefficient-wise error certificate.
+    # Eigenvalue/truncation convergence alone does not bound tiny point values.
+    native_errors = max(64eps(T), 4T(mode.error)) .* native.scales
+    acceptable =
+        all(native_errors .<= absolute .+ relative .* abs.(native.values)) &&
+        !all(iszero, native.scales)
+    # Only endpoint weights give a structural zero here. An interior all-zero
+    # floating expansion could instead have underflowed and still needs checking.
+    structural_zero =
+        order == 0 &&
+        ((x == 1 && abs(mode.m + mode.s) > 0) || (x == -1 && abs(mode.m - mode.s) > 0))
+    if precision == :native || structural_zero || (precision == :auto && acceptable)
+        return (;
+            mode,
+            x,
+            values = native.values,
+            errors = native_errors,
+            guarded = false,
+            bits = Base.precision(T),
+            degree = mode.lmin + length(mode.coefficients) - 1,
+        )
+    end
+    branch_radius = angular_branch_radius(mode)
+    original_degree = mode.lmin + length(mode.coefficients) - 1
+    bits = max(192, Base.precision(T) + 64)
+    degree = original_degree
+    previous = nothing
+    while bits <= max_precision && degree <= max_degree
+        current = with_bigfloat_precision(bits) do
+            refined = refine_angular_coefficients(mode, degree, branch_radius)
+            point = BigFloat(x)
+            data = angular_expansion_data(refined, point, order)
+            (; mode = refined, x = point, values = data.values, scales = data.scales)
+        end
+        if !isnothing(previous)
+            checked = with_bigfloat_precision(bits) do
+                rounded = Complex{T}.(current.values)
+                rounding = abs.(Complex{BigFloat}.(rounded) .- current.values)
+                arithmetic =
+                    128eps(BigFloat) * length(current.mode.coefficients) .* current.scales
+                errors = 8abs.(current.values .- previous.values) .+ arithmetic .+ rounding
+                acceptable = all(
+                    errors .<= BigFloat(absolute) .+ BigFloat(relative) .* abs.(current.values),
+                )
+                (; acceptable, rounded, errors)
+            end
+            if checked.acceptable
+                return (;
+                    mode = current.mode,
+                    x = current.x,
+                    values = checked.rounded,
+                    errors = T.(checked.errors),
+                    guarded = true,
+                    bits,
+                    degree,
+                )
+            end
+        end
+        previous = current
+        bits += 64
+        degree += 16
+    end
+    throw(
+        ConvergenceError(
+            "angular pointwise refinement did not satisfy atol + rtol*abs(value) before max_precision=$max_precision or max_degree=$max_degree",
+        ),
+    )
+end
+
+"""
+    spheroidal(mode, x; precision=:auto, rtol=2e-13, atol=0,
+               max_precision=512, max_degree=512)
+
+Evaluate S at `x=cos(theta)`. `:auto` retains native arithmetic when a cancellation
+estimate is within the requested budget, and otherwise re-solves the same eigenpair
+in BigFloat. `:guarded` always compares increased precision and spectral degree;
+its acceptance budget includes final output rounding. `:native` disables that guard.
+
+The guard requires its conservative successive-result error estimate to be at most
+`atol + rtol*abs(S)` and throws on exhausted limits. This is numerical convergence
+verification, not an interval proof. Near zeros, supply a meaningful `atol` when
+relative accuracy cannot be resolved. The return type preserves the promoted input
+floating type; the default `rtol` is at least 128 times its machine epsilon.
+`mode.error` alone is not a pointwise relative-error certificate.
+"""
+function spheroidal(mode::AngularMode, x::Real; kwargs...)
+    protected_angular_data(mode, x, 0; kwargs...).values[1]
+end
+
+(mode::AngularMode)(x::Real; kwargs...) = spheroidal(mode, x; kwargs...)
 
 function angular_polynomials(mode)
     s, m, c, A = mode.s, mode.m, mode.c, mode.A
@@ -243,20 +474,14 @@ function angular_polynomials(mode)
     P, Q, V
 end
 
-"""Return S,dS/dx,... at an interior angular point using the seven-term ODE recurrence."""
-function angular_derivatives(mode::AngularMode, x::Real, N::Integer = 2)
+"""
+Return S,dS/dx,... at an interior angular point. The precision controls and error
+budget of `spheroidal` apply separately to every returned component. First and
+second derivatives differentiate the spherical bases independently; higher
+derivatives use the seven-term ODE recurrence. Supply `atol` for unresolved zeros.
+"""
+function angular_derivatives(mode::AngularMode, x::Real, N::Integer = 2; kwargs...)
     N >= 0 || throw(ArgumentError("derivative order must be nonnegative"))
     abs(x) < 1 || throw(DomainError(x, "derivatives require -1 < x < 1"))
-    T = typeof(real(mode.c))
-    x = T(x)
-    y = zero(mode.c)
-    d = y
-    for j in eachindex(mode.coefficients)
-        v, w = spherical_pair(mode.s, mode.lmin + j - 1, mode.m, x)
-        y += mode.coefficients[j] * v
-        d += mode.coefficients[j] * w
-    end
-    N == 0 && return [y]
-    A, B, C = angular_polynomials(mode)
-    derivative_values(ode_series(pshift(A, x), pshift(B, x), pshift(C, x), y, d, N))
+    protected_angular_data(mode, x, N; kwargs...).values
 end

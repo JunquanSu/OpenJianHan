@@ -1,0 +1,21 @@
+{
+  "modes": 192,
+  "mode_status": {
+    "ok": 192
+  },
+  "query_status": {
+    "ok": 576
+  },
+  "complex_state_components": 3456,
+  "max_cr_acceptance_ratio": 0.4159315714619003,
+  "max_ode_residual": 7.777785293070484e-16,
+  "connections_accepted": 192,
+  "amplitudes_accepted": 192,
+  "julia_components_compared": 3024,
+  "julia_max_relative_error": 3.5064404303863074e-14,
+  "julia_fixed_lambda_max_relative_error": 0.0,
+  "julia_reference_sha256": "f64ea14b6c60786b671b85c3a85e4d0539da4d4574c63af703d589ee72efe648",
+  "same_states_connections_amplitudes_diagnostics_before_rounding_gate": true,
+  "sweep_binary_sha256": "1a90b4ff1f63d588e13377055b2c4313f758258c21108a062903c68bef8f1a2d",
+  "scope_note": "Full sweep includes final output rounding gate. An additive native Green function was built afterward; existing radial evaluation arithmetic remains unchanged. Final-library C ABI/regression and Green fixtures are separate evidence."
+}

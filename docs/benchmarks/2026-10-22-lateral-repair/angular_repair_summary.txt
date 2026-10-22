@@ -1,0 +1,37 @@
+Angular lateral reliability repair (2026-10-22)
+
+Changed code:
+- src/angular.jl: protected point values and derivatives without changing AngularMode fields or eigenvalue continuation conventions.
+- src/diagnostics.jl: only angular_residual; it uses independently differentiated spherical bases and the refined eigenvalue when the guard is active.
+- validation/angular_lateral_repair.jl: independent tests. No existing test/runtests.jl modifications.
+
+Public controls (also forwarded by mode(x; ...)):
+  precision=:auto | :native | :guarded
+  rtol=2e-13 (default floored at 128eps of the promoted output type)
+  atol=0, max_precision=512, max_degree=512
+These controls are available on spheroidal, angular_derivatives, and angular_residual.
+
+:auto uses a conservative cancellation trigger, not a rigorous coefficient-wise error certificate. Common points retain native evaluation; 11/12 ordinary real/complex test points did so, while one conservatively triggered refinement.
+:native explicitly disables the protection for comparisons.
+:guarded compares a higher arithmetic precision and larger spectral expansion, with an error estimate 8*|successive difference| + high-precision arithmetic allowance + final output-rounding error. Acceptance requires each requested component to meet atol+rtol*abs(value). It is numerical convergence verification, not an interval proof. Unresolved results, exhausted limits, or unisolated eigenvalues raise ConvergenceError. Supply atol for unresolved zeros.
+
+The high-precision correction starts from the supplied eigenpair at fixed c. It does not restart from c=0, change the requested sheet, or merely promote already-inaccurate Float64 coefficients. A fixed input coefficient anchors the phase, and Newton steps must remain inside an isolated eigenvalue neighbourhood. No global mode cache was added.
+
+Derivative/residual independence:
+First and second derivatives differentiate each spherical basis independently. The residual never defines the second derivative by substituting the target spheroidal equation. Higher derivatives retain the ODE recurrence. The guard verifies every returned component.
+
+Validation:
+- 112 large-parameter tests passed at c=±1e-6±100i, x=.8/.9, covering S, dS/dx, and independently differentiated d²S/dx².
+- References re-solved the eigenpair at 320 bits with L=160 and L=192, and used analytic Jacobi derivative formulas independent of the residual's spherical-equation derivative formula.
+- 62 final smoke/edge tests passed, covering normal paths, exact zeros, error limits, callable keyword forwarding, supplied non-primary sheets, and arbitrary input phases.
+- Scalar l0/l2 and gravitational l2/l3 monodromy CSVs are byte-identical to the previous diagnostic: one turn exchanges sheets, two turns restores them; independent CR checks remain successful.
+- Formatting check: 3 Julia files, 0 required changes.
+
+Maximum repaired relative error among the 24 recorded components: 8.202960093434e-17.
+Maximum L160/L192 reference relative difference: 4.032068912644e-25.
+All recorded guards accepted at 256 bits and degree 238; Float64 output types were preserved.
+The uncommon guarded path is substantially more expensive; the full 4-mode validation took about 8 minutes on the shared local machine. It is not a performance benchmark.
+
+Reproduce:
+  julia --project=. validation/angular_lateral_repair.jl
+  julia --project=. validation/angular_lateral_repair.jl --smoke-only

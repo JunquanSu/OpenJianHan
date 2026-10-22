@@ -49,6 +49,10 @@ Initialization still does not consistently reach the paper's reported tens
 of microseconds. Complex-ray cache misses can require fresh validated
 continuation and are substantially slower than the real-frequency plot.
 
+The later [imaginary-axis bank repair](docs/lateral_repair.md) adds guarded
+complex-frequency accuracy and cost figures. Its independent precision checks
+have a different workload and cost from this real-frequency comparison.
+
 [Full comparison, speedup figure and validation](docs/cross_language_performance.md) ·
 [Raw data, frozen baseline and environment](docs/benchmarks/2026-10-20-round3/README.md) ·
 [Vector figure](docs/assets/language_comparison.svg) ·
@@ -169,6 +173,17 @@ the two approaches. The low-frequency minimal-solution root-finding interface
 is restricted to `abs(omega)<=0.1`. Set `high_frequency=false` to check
 high-frequency results independently using ordinary Taylor continuation.
 
+The [imaginary-axis bank repair](docs/lateral_repair.md) protects
+`omega=±epsilon+i*gamma` using independent precision/truncation comparisons and
+stable continuation directions, retaining mandatory CR checks. The recorded
+two-bank grid covers `abs(gamma)=1e-4` through `100`; both the angular sheet
+exchange and radial negative-imaginary cut remain observable. Tiny angular
+tails also receive guarded evaluation. Exact-axis points are outside this
+guarantee. Results exceeding Float64 range or failing the componentwise
+precision check raise an error; finite Green functions can still be returned
+using wide internal arithmetic. This protected path costs substantially more
+than the real-frequency timings above.
+
 Both `Float64` and `BigFloat` are supported. `tol` controls local numerical
 acceptance and does not guarantee a global relative error. In the recorded
 192-bit comparison, the largest Float64 function-value difference was about
@@ -239,7 +254,7 @@ after optimization and the remaining gap relative to the paper.
 
 ## C++, Rust and Python/Julia interfaces
 
-Independent Float64 native implementations are available in `native/cpp` and
+Independent native implementations with Float64 interfaces are available in `native/cpp` and
 `native/rust`, with scalar and batch interfaces in `bindings/python` and
 `bindings/julia`. Both libraries perform their own angular eigenvalue and radial
 calculations and enforce CR checks. Julia retains arbitrary precision,

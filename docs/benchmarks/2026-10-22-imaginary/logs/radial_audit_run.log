@@ -1,0 +1,9 @@
+Boundary audit completed: smoke_positive_zero_1e-6 in
+Boundary audit completed: smoke_positive_zero_1e-6 out
+Boundary audit completed: smoke_negative_zero_1e-6 in
+Boundary audit completed: smoke_negative_zero_1e-6 out
+Boundary audit completed: fixed_negative_1e-4 in
+Boundary audit completed: fixed_negative_1e-4 out
+Boundary audit completed: fixed_positive_1e-4 in
+Boundary audit completed: fixed_positive_1e-4 out
+Radial branch audit saved under /Users/apple/Desktop/Project2/Jian_Han_julia/validation/../output/imaginary_frequency

@@ -5,10 +5,16 @@ are pinned in each environment's `Manifest.toml`. This record distinguishes
 equation residuals, global comparison errors and computational cost; these
 measure different properties.
 
+The [2026-10-22 two-bank repair](lateral_repair.md) addresses the failures found
+by the preceding [imaginary-frequency diagnosis](imaginary_frequencies_and_branch_cuts.md).
+It covers lateral limits on both sides of the imaginary axis. Exact-axis
+points remain outside that guarantee. Historical real-frequency timings below
+are not timings of this more expensive guarded path.
+
 ## Automated tests
 
-`julia --project=. test/runtests.jl`: **661 passed**, including
-regressions for the performance optimizations.
+`julia --project=. test/runtests.jl`: **689 passed** on 2026-10-22, including
+the original 661 tests and 28 new two-bank/extreme-frequency regressions.
 
 | Test group | Passed |
 |---|---:|
@@ -25,6 +31,16 @@ regressions for the performance optimizations.
 | Preallocated paired queries, scalar identity, shape/aliasing and invalid inputs | 35 |
 | BigFloat and boundary-amplitude normalization | 5 |
 | Green-function derivative jump and QNM root finding | 2 |
+| Two-bank boundary reliability, cut limits and output precision | 18 |
+| Extreme lateral frequencies, coefficients, Wronskian and Green function | 10 |
+
+The supplementary bank sweep passes 3024 physical components for 168 regular
+modes and 96 components for eight `abs(imag(omega))=100` modes. Sixteen
+extreme-radius branch queries correctly report Float64 range/precision errors.
+Amplitude/connection sweeps pass 1680 regular and 80 extreme components. The
+9072 native comparisons pass against the guarded Julia reference; scalar and
+batch values agree bit for bit. See the [repair report](lateral_repair.md) for
+the independent horizon reference, angular-tail tests and exact input grid.
 
 CR counterexamples include `conj(z)`, `abs2(z)` and incorrect analytic
 derivatives. Complex-path tests compare direct continuation to an endpoint

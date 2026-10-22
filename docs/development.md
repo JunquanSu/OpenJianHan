@@ -18,6 +18,7 @@ the measured workloads and their limitations.
 | `src/high_frequency.jl` | Turning points and WKB expansions | `wkb_local` |
 | `src/low_frequency.jl` | MST minimal solutions and Tricomi U | `low_frequency_series` |
 | `src/solver.jl` | Continuation, matching, cache lookup and physical evaluation | `solve_radial`, `continue_path`, `radial`, `radial!` |
+| `src/lateral.jl` | Two-bank precision guard, stable infinity seeds and component acceptance | `guarded_radial`, `lateral_horizon_series` |
 | `src/diagnostics.jl` | ODE residuals, Wronskians, Green functions and mode searches | `radial_residual`, `wronskian_condition` |
 | `native/include/jianghan.h` | Shared public C ABI and buffer contracts | `jh_create`, `jh_eval_batch` |
 | `native/cpp/` | Independent C++ numerical core and ABI adapter | [C++ module map](../native/cpp/README.md) |
@@ -31,9 +32,10 @@ the measured workloads and their limitations.
 | `output/`, `tmp/`, `native/build/` | Local results, scratch files and build products | Ignored by version control |
 
 The Julia package is the full research implementation, including BigFloat and
-MST/Tricomi U. The native cores implement the Float64 path. Each core owns its
-numerical work; the language bindings only marshal buffers and combine the
-public operations for Green functions and mode searches.
+MST/Tricomi U. The native cores expose Float64 values and select their own
+multiprecision path near the imaginary axis. Each core owns its numerical work.
+The bindings marshal buffers and implement mode searches; the additive native
+Green API preserves internal exponent range before returning a Float64 value.
 
 ## Follow one solve
 
